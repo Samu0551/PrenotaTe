@@ -1,4 +1,4 @@
-ì<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
@@ -20,10 +20,6 @@
     </properties>
 
     <dependencies>
-
-        <!-- JavaFX 8 e FXML sono inclusi nel JDK 8 con JavaFX -->
-
-        <!-- Persistenza JSON -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
