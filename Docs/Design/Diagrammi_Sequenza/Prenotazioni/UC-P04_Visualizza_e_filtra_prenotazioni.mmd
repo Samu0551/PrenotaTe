@@ -1,0 +1,13 @@
+sequenceDiagram
+actor Segretario
+participant PrenotazioniController
+participant GestionePrenotazioni
+participant GestoreStato
+Segretario->>PrenotazioniController: Apre elenco o filtra
+PrenotazioniController->>GestionePrenotazioni: cercaPrenotazioni(codiceAula, emailDocente)
+Note over GestionePrenotazioni: adesso = LocalDateTime.now(clock) una volta
+GestionePrenotazioni->>GestoreStato: snapshot()
+GestoreStato-->>GestionePrenotazioni: Copia indipendente
+Note over GestionePrenotazioni: fine > adesso, filtri esatti AND, ordine crescente per inizio
+GestionePrenotazioni-->>PrenotazioniController: List<Prenotazione>
+PrenotazioniController-->>Segretario: Tabella o messaggio nessun risultato

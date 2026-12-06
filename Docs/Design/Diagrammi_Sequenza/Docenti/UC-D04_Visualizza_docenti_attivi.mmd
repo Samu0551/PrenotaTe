@@ -1,0 +1,17 @@
+sequenceDiagram
+actor Segretario
+participant DocentiController
+participant GestioneDocenti
+participant GestoreStato
+Segretario->>DocentiController: Apre sezione
+DocentiController->>GestioneDocenti: cercaDocenti(null, null, null)
+GestioneDocenti->>GestoreStato: snapshot()
+GestoreStato-->>GestioneDocenti: Copia indipendente
+Note over GestioneDocenti: Solo attivi; filtri AND; cognome/nome in ordine crescente
+alt Input valido
+GestioneDocenti-->>DocentiController: Lista di copie, anche vuota
+DocentiController-->>Segretario: Tabella o messaggio nessun risultato; filtri conservati
+else Input invalido
+GestioneDocenti-->>DocentiController: OperazioneNonConsentitaException
+DocentiController-->>Segretario: Mostra motivo e conserva filtri
+end

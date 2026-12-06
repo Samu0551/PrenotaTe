@@ -1,0 +1,394 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[italian]{babel}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[a4paper,top=25mm,bottom=24mm,left=25mm,right=24mm,headheight=23pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{longtable,booktabs,array,ragged2e,colortbl}
+\usepackage{fancyhdr,titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{needspace}
+\definecolor{navy}{HTML}{153048}
+\definecolor{teal}{HTML}{177C82}
+\definecolor{graytext}{HTML}{53616A}
+\definecolor{rulegray}{HTML}{D7E1E6}
+\definecolor{pale}{HTML}{EDF4F5}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdfauthor={Gruppo PrenotaTe},pdftitle={PrenotaTe}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.23}
+\setlist{noitemsep,topsep=3pt,leftmargin=1.5em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{19pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{graytext} PRENOTATE}
+\fancyhead[R]{\sffamily\small\color{graytext} REGISTRO DI DESIGN}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext} Versione 2.1 \quad|\quad 4 dicembre 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{graytext} \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\usepackage{tabularx}
+\newcommand{\coverpage}[2]{%
+\begin{titlepage}\thispagestyle{empty}
+\vspace*{27mm}
+{\sffamily\color{teal}\bfseries\large SPECIFICA DI PRODOTTO  /  PRENOTATE}\par
+\vspace{5mm}{\color{rulegray}\rule{\linewidth}{1pt}}\par
+\vspace{34mm}
+{\sffamily\bfseries\fontsize{38}{42}\selectfont\color{navy} PrenotaTe}\par
+\vspace{8mm}
+{\sffamily\fontsize{22}{29}\selectfont\color{graytext} #1}\par
+\vspace{13mm}
+{\color{teal}\rule{40mm}{2pt}}\par
+\vfill
+{\sffamily\large Versione 2.1}\par
+{\sffamily\color{graytext} 4 dicembre 2026}\par
+\vspace{15mm}
+{\sffamily\footnotesize\color{graytext} #2}\par
+\end{titlepage}
+}
+
+\begin{document}
+\coverpage{Motivazioni progettuali}{Architettura e responsabilità dei componenti}
+\tableofcontents\clearpage
+\section{Stato della progettazione}
+L’architettura di PrenotaTe comprende: MVC con tre servizi applicativi, quattro controller JavaFX, quattro entità di dominio, persistenza JSON coordinata e ciclo di vita uniforme per docenti e aule. Le firme e i contratti delle classi sono raccolti nel documento di design e design di dettaglio 2.1, riferimento per le interfacce Java e la documentazione Doxygen.\par
+\section{Scelte architetturali e motivazioni}
+\needspace{8\baselineskip}\subsection*{DA-01 --- Controller GUI leggeri}
+\textbf{Decisione.} I Controller raccolgono gli input, richiamano i servizi e aggiornano le View; nessuna regola di dominio nei Controller.\par
+\textbf{Motivazione.} Separare interfaccia e comportamento applicativo; poter testare il Model senza avviare JavaFX.\par
+\textbf{Conseguenze.} Business logic confinata nei servizi; validazioni locali delle View restano solo un aiuto per l utente.\par
+\textbf{Tracciabilita.} IU-01, FI-D/A/P\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-02 --- Tre servizi applicativi}
+\textbf{Decisione.} GestioneDocenti, GestioneAule e GestionePrenotazioni coordinano i rispettivi processi; non si collegano Controller tra loro per gestire le regole.\par
+\textbf{Motivazione.} Alta coesione per area funzionale, responsabilita facilmente assegnabili.\par
+\textbf{Conseguenze.} Tutti i servizi usano lo stesso GestoreStato condiviso.\par
+\textbf{Tracciabilita.} BF-01, BF-02, BF-03\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-03 --- Validazioni per livello}
+\textbf{Decisione.} Le invarianti semplici sono proprie delle entita; i vincoli trasversali e di operazione sono verificati nei servizi applicativi.\par
+\textbf{Motivazione.} Evitare classi onniscienti e regole duplicate nella GUI.\par
+\textbf{Conseguenze.} Le modifiche sono validate sull intero stato candidato prima del commit.\par
+\textbf{Tracciabilita.} FI-D01--D08, FI-A01--A08, FI-P01--P11\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-03.1 --- Conflitti nel servizio prenotazioni}
+\textbf{Decisione.} GestionePrenotazioni contiene metodi privati per conflitti aula/docente e sovrapposizione temporale; nessun servizio aggiuntivo VerificaConflitti.\par
+\textbf{Motivazione.} Le regole condivise restano concentrate in un unico punto senza microclassi inutili.\par
+\textbf{Conseguenze.} Ricerca disponibilita controlla solo le aule; registrazione controlla aula e docente. Estremi contigui consentiti.\par
+\textbf{Tracciabilita.} FI-P01, FI-P09--P11\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-04 --- Prenotazione per occorrenza}
+\textbf{Decisione.} Ogni data della ricorrenza corrisponde a una Prenotazione autonoma, identificata individualmente.\par
+\textbf{Motivazione.} Serve per cancellare una sola occorrenza senza toccare le altre.\par
+\textbf{Conseguenze.} Creazione di una serie sempre atomica, interamente salvata o interamente rifiutata.\par
+\textbf{Tracciabilita.} FI-P03, FI-P07--P08\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-04.1 --- SeriePrenotazioni esplicita}
+\textbf{Decisione.} L entita SeriePrenotazioni raggruppa tramite id le occorrenze e conserva l intervallo originale.\par
+\textbf{Motivazione.} Rende esplicita la ricorrenza e la partenza delle cancellazioni parziali.\par
+\textbf{Conseguenze.} Dopo le cancellazioni una serie puo contenere meno di due occorrenze; minimo due solo in creazione.\par
+\textbf{Tracciabilita.} FI-P03, FI-P08\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-05.1 --- Eliminazione logica docente}
+\textbf{Decisione.} Elimina docente imposta attivo=false solo se non esistono prenotazioni non terminate, mantenendo identificativo e storia.\par
+\textbf{Motivazione.} Protegge riferimenti alle prenotazioni passate.\par
+\textbf{Conseguenze.} Pulsante Elimina, non Disattiva; elemento escluso dalle ricerche ordinarie.\par
+\textbf{Tracciabilita.} FI-D03, UC-D03\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-05.2 --- Identita docente tramite email}
+\textbf{Decisione.} Email istituzionale usata come chiave logica globalmente univoca su attivi e non attivi; nessun UUID supplementare.\par
+\textbf{Motivazione.} L identificativo univoco esiste gia nel dominio.\par
+\textbf{Conseguenze.} Correzione email ammessa solo senza prenotazioni; aggiornare chiave della mappa.\par
+\textbf{Tracciabilita.} FI-D01--D02\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-05.3 --- Vincoli modifica docente}
+\textbf{Decisione.} Un docente attivo senza prenotazioni può modificare nome, cognome ed email. Se ha soltanto prenotazioni terminate, sono modificabili nome e cognome, non l'email. Se ha almeno una prenotazione in corso o futura, nessun dato può essere modificato. Le prenotazioni con fine uguale all'istante della richiesta sono terminate.\par
+\textbf{Motivazione.} Allineare il comportamento ai vincoli temporali di modifica delle aule, conservando l'email come identificativo stabile quando esiste uno storico.\par
+\textbf{Conseguenze.} GestioneDocenti valuta le prenotazioni associate usando Clock; qualsiasi richiesta non consentita è rifiutata interamente. Le prenotazioni rimangono invariate e le visualizzazioni impiegano il nome e cognome correnti.\par
+\textbf{Tracciabilita.} FI-D02, UC-D02, RC-06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-05.4 --- Riattivazione docente}
+\textbf{Decisione.} Dialogo Riattiva docente: ricerca esatta dell email nell archivio completo, presentazione dati e conferma; ripristina lo stesso record.\par
+\textbf{Motivazione.} Consente il ritorno di un docente eliminato senza duplicarlo.\par
+\textbf{Conseguenze.} La ricerca di riattivazione non e un elenco generale dei disattivati.\par
+\textbf{Tracciabilita.} FI-D08, UC-D06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-05.5 --- Identita aula tramite codice}
+\textbf{Decisione.} Codice aula usato come identificativo, unico fra aule attive e non attive; nessun UUID aggiuntivo.\par
+\textbf{Motivazione.} Evita duplicazione dell identita.\par
+\textbf{Conseguenze.} Un codice non torna disponibile per una nuova aula quando il record precedente e eliminato logicamente.\par
+\textbf{Tracciabilita.} FI-A01, FI-A08\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-06.1 --- Archivio JSON unico con Gson}
+\textbf{Decisione.} Un file archivio.json gestisce docenti, aule, prenotazioni e serie.\par
+\textbf{Motivazione.} File facilmente ispezionabile e serializzazione tramite Gson.\par
+\textbf{Conseguenze.} Formato e libreria sono scelte di implementazione; progetto gestito con Maven.\par
+\textbf{Tracciabilita.} V-01, RNF-02\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-06.2 --- Istanza unica tramite file lock}
+\textbf{Decisione.} La seconda istanza non accede all archivio: GestoreIstanza acquisisce un FileLock separato e segnala l impossibilita di proseguire.\par
+\textbf{Motivazione.} Evitare accessi concorrenti sul file locale.\par
+\textbf{Conseguenze.} Il lock viene rilasciato alla chiusura dell applicazione.\par
+\textbf{Tracciabilita.} RNF-04\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-06.3 --- Stato RAM e commit unitario}
+\textbf{Decisione.} GestoreStato copia indipendentemente lo stato, esegue l azione di modifica del servizio sul candidato, salva tramite file temporaneo e sostituzione controllata, poi pubblica la copia in RAM.\par
+\textbf{Motivazione.} Evitare operazioni salvate parzialmente e differenze tra RAM e archivio.\par
+\textbf{Conseguenze.} Non confermare modifiche prima del commit; la pubblicazione in RAM segue il successo della sostituzione; vedere DA-15 e DA-16.\par
+\textbf{Tracciabilita.} RNF-04\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-06.4 --- Persistenza per identificativi}
+\textbf{Decisione.} Il JSON memorizza emailDocente, codiceAula e idSerie nelle prenotazioni, non copie annidate di Docente e Aula.\par
+\textbf{Motivazione.} Riduce i duplicati e mantiene l identita unica.\par
+\textbf{Conseguenze.} In lettura occorre verificare la coerenza dei riferimenti; file esistente invalido non diventa archivio vuoto.\par
+\textbf{Tracciabilita.} RNF-05\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-06.5 --- GestoreStato centrale}
+\textbf{Decisione.} Tre servizi condividono il medesimo GestoreStato; il gestore esegue solo copia/commit, non contiene regole del dominio.\par
+\textbf{Motivazione.} Separare coordinamento tecnico e decisioni di business.\par
+\textbf{Conseguenze.} Interfaccia eseguiModifica(Function<StatoPrenotaTe,T>) e snapshot indipendente.\par
+\textbf{Tracciabilita.} RNF-04\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-07 --- Finestra e dipendenze condivise}
+\textbf{Decisione.} PrenotaTeApp crea archivio, lock, stato e servizi; usa FXMLLoader con controller factory per iniettare i servizi.\par
+\textbf{Motivazione.} Evita variabili globali statiche e stati disallineati.\par
+\textbf{Conseguenze.} MainController gestisce solo navigazione delle tre sezioni.\par
+\textbf{Tracciabilita.} IU-01--IU-02\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-08 --- Navigazione e form semplici}
+\textbf{Decisione.} Un unica finestra con sezioni Docenti/Aule/Prenotazioni, TableView per elenco e Dialog/Alert per inserimenti, modifiche e conferme.\par
+\textbf{Motivazione.} Layout contenuto, pochi componenti da mantenere.\par
+\textbf{Conseguenze.} Form senza scenari complessi; messaggi comprensibili e conferme esplicite.\par
+\textbf{Tracciabilita.} IU-01--IU-06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-09 --- Ricaricamento delle sezioni}
+\textbf{Decisione.} Passando da una sezione all altra FXMLLoader ricarica la relativa FXML e ricrea il suo Controller; dopo una modifica riuscita la tabella rileggere il servizio.\par
+\textbf{Motivazione.} Evita eventi incrociati e cache duplicata nella GUI.\par
+\textbf{Conseguenze.} Filtri non garantiti fra sezioni, ma conservati in caso di ricerca senza risultati.\par
+\textbf{Tracciabilita.} RC-03\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-10 --- Un Controller per area, form gestiti localmente}
+\textbf{Decisione.} DocentiController, AuleController e PrenotazioniController gestiscono i propri piccoli Dialog senza Controller aggiuntivi.\par
+\textbf{Motivazione.} Semplicita il progetto e il numero di classi.\par
+\textbf{Conseguenze.} Evitare regole di business nei Controller anche se gestiscono i Dialog.\par
+\textbf{Tracciabilita.} IU-01--IU-06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.1 --- Risultati standard}
+\textbf{Decisione.} Metodi dei servizi restituiscono void, List o identificativi; EsitoCancellazioneSerie esprime solo l esito articolato di UC-P06.\par
+\textbf{Motivazione.} Nessun wrapper generico di risultato per ogni pulsante.\par
+\textbf{Conseguenze.} I servizi producono dati di dominio, indipendenti da JavaFX.\par
+\textbf{Tracciabilita.} UC-P06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.2 --- Eccezioni separate}
+\textbf{Decisione.} OperazioneNonConsentitaException per regole applicative, PersistenzaException per guasti tecnici; entrambe unchecked.\par
+\textbf{Motivazione.} Permette ai Controller di mostrare cause leggibili e ai test di distinguere gli scenari.\par
+\textbf{Conseguenze.} Il form resta aperto se fallisce l operazione; nessuna conferma anticipata.\par
+\textbf{Tracciabilita.} IU-03, RNF-01\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.3 --- Metodi pubblici dei servizi}
+\textbf{Decisione.} Firme Java tipizzate per le 3 aree; ricerca attivi con criteri opzionali e trovaDaRiattivare per mostrare dati prima della conferma.\par
+\textbf{Motivazione.} I Controller non accedono alle Map dello stato.\par
+\textbf{Conseguenze.} Firme definitive e contratti sono riportati nella DA-18 e nel documento di design di dettaglio.\par
+\textbf{Tracciabilita.} FI-D/A/P\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.4 --- Mutazioni con Function e snapshot}
+\textbf{Decisione.} eseguiModifica(Function<StatoPrenotaTe,T>) restituisce eventuali ID e risultati dopo salvataggio; snapshot restituisce una copia indipendente.\par
+\textbf{Motivazione.} Supporta operazioni atomiche con risultato e impedisce modifiche per riferimento.\par
+\textbf{Conseguenze.} Dettagli del commit fisico in DA-16.4; nessuna operazione fallibile tra ritorno del salvataggio e pubblicazione.\par
+\textbf{Tracciabilita.} RNF-04\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.5 --- Aggiornamento delle tabelle}
+\textbf{Decisione.} Dopo una modifica riuscita il Controller riesegue la ricerca e aggiorna ObservableList; in caso di errore mantiene i dati immessi.\par
+\textbf{Motivazione.} Nessun event bus o Model duplicato nella GUI.\par
+\textbf{Conseguenze.} Mantenere gli stessi filtri quando la ricerca non restituisce record.\par
+\textbf{Tracciabilita.} IU-03--IU-04\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.6 --- Orologio iniettato}
+\textbf{Decisione.} GestioneDocenti, GestioneAule e GestionePrenotazioni ricevono Clock, con tempo reale in esecuzione e tempo fisso nei test.\par
+\textbf{Motivazione.} Testare i confini esatti dei 30 minuti e fine prenotazione senza dipendere dall orario di esecuzione.\par
+\textbf{Conseguenze.} Le validazioni temporali usano una sorgente di tempo esplicita e unica.\par
+\textbf{Tracciabilita.} FI-D03, FI-A03, FI-P02, FI-P07--P08\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.7 --- Disponibilita singola e ricorrente}
+\textbf{Decisione.} Due operazioni cercaAuleDisponibili e cercaAuleDisponibiliSerie con intervalli e capienza minima opzionale, senza oggetti filtro aggiuntivi.\par
+\textbf{Motivazione.} API chiara e facile da richiamare da un piccolo form.\par
+\textbf{Conseguenze.} Controllo dei conflitti dell aula soltanto nella ricerca; aula e docente nella registrazione. La ricerca non applica il preavviso minimo, come stabilito in DA-18.4.\par
+\textbf{Tracciabilita.} FI-P01\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.8 --- Esito cancellazione serie}
+\textbf{Decisione.} cancellaDaOccorrenza(id) produce un EsitoCancellazioneSerie con liste cancellate e mantenute.\par
+\textbf{Motivazione.} Una cancellazione parziale consentita non e un errore.\par
+\textbf{Conseguenze.} Se nessuna occorrenza cancellabile, esito con cancellate vuote e messaggio; salvataggio unitario se vi sono cancellazioni.\par
+\textbf{Tracciabilita.} FI-P08\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-11.9 --- Ricerca prenotazioni}
+\textbf{Decisione.} cercaPrenotazioni(codiceAula,emailDocente) restituisce soltanto prenotazioni con fine successiva a ora, ordinate per inizio.\par
+\textbf{Motivazione.} Soddisfa il filtro combinato senza DTO superflui.\par
+\textbf{Conseguenze.} Lo storico resta disponibile solo internamente per integrita, non attraverso la GUI.\par
+\textbf{Tracciabilita.} FI-P04--P06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-12.1 --- Eliminazione logica aula}
+\textbf{Decisione.} Elimina aula cambia attiva=false solo in assenza di prenotazioni in corso o future; record, codice e storico conservati.\par
+\textbf{Motivazione.} Simmetria con il ciclo di vita del docente e salvaguardia delle prenotazioni.\par
+\textbf{Conseguenze.} Modifica ed eliminazione hanno vincoli distinti: con sole prenotazioni terminate si possono correggere nome, edificio e piano, mentre l'eliminazione logica è consentita. Vedere DA-12.3.\par
+\textbf{Tracciabilita.} FI-A03, UC-A03\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-12.2 --- Riattivazione aula}
+\textbf{Decisione.} Dialogo Riattiva aula: ricerca esatta per codice nell archivio completo, conferma, ripristino dello stesso record.\par
+\textbf{Motivazione.} Rende reversibile l eliminazione senza introdurre una lista consultabile di aule inattive.\par
+\textbf{Conseguenze.} Nuovo FI-A08, UC-A06, IU-06; nessun nuovo Controller.\par
+\textbf{Tracciabilita.} FI-A08, UC-A06\par
+\medskip
+\needspace{8\baselineskip}\subsection*{DA-12.3 --- Modifica condizionata dei dati dell'aula}
+\textbf{Decisione.} Un'aula attiva senza prenotazioni puo modificare codice, nome, edificio, piano e capienza. Se esistono soltanto prenotazioni terminate (fine minore o uguale all'istante della richiesta), sono modificabili solo nome, edificio e piano; codice e capienza restano invariati. Se esiste una prenotazione in corso o futura, nessun attributo è modificabile.\par
+\textbf{Motivazione.} Permettere correzioni dell'anagrafica quando non impattano prenotazioni ancora da svolgere, mantenendo stabili l'identita dell'aula e la capienza una volta che essa è stata utilizzata.\par
+\textbf{Conseguenze.} Il servizio verifica lo stato di tutte le prenotazioni associate usando un Clock iniettato, applica il blocco all'intera richiesta non conforme e salva soltanto modifiche valide. Le prenotazioni restano invariate e si riferiscono al record Aula corrente; le versioni storiche di nome, edificio e piano non vengono conservate. L'eliminazione logica e la riattivazione non cambiano.\par
+\textbf{Tracciabilita.} FI-A02, UC-A02, RC-06\par
+\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.1 --- Aggiornamento unitario delle anagrafiche}
+\textbf{Decisione.} Docente e Aula espongono aggiornaDati pubblico; tutti i dati validati prima di assegnare. Nessun setter individuale; validaDati privato statico.\par
+\textbf{Motivazione.} Coesione delle invarianti locali; nessuno stato parzialmente aggiornato.\par
+\textbf{Tracciabilità.} FI-D02, FI-A02; DA-05.3, DA-12.3\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.2 --- Immutabilità delle prenotazioni e serie}
+\textbf{Decisione.} Prenotazione e SeriePrenotazioni final, campi privati final; rimozione dalla mappa, non modifica del record.\par
+\textbf{Motivazione.} Condivisione sicura nelle copie e rispetto della non modificabilità.\par
+\textbf{Tracciabilità.} RC-04, FI-P02–P08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.3 --- Identificativi UUID}
+\textbf{Decisione.} GestionePrenotazioni genera UUID.randomUUID().toString(), verifica unicità nel candidato e rigenera in caso di collisione. Conservati nel JSON e non esposti come campi GUI.\par
+\textbf{Motivazione.} Identità stabile senza contatori persistenti.\par
+\textbf{Tracciabilità.} ED-P.5, FI-P08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.4 --- Costruttori e validazione}
+\textbf{Decisione.} Costruttori anagrafici attivi per default e overload con boolean per ricostruzione; validazione locale nei costruttori. Prenotazione valida UUID, campi, intervallo stesso giorno; Serie valida UUID, date e almeno 7 giorni.\par
+\textbf{Motivazione.} Evitare istanze invalide e separare vincoli locali da contestuali.\par
+\textbf{Tracciabilità.} ED-D/A/P, DA-03\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.5 --- Costruttori di copia}
+\textbf{Decisione.} Docente(Docente), Aula(Aula), StatoPrenotaTe(StatoPrenotaTe); nuove quattro mappe, copia delle entità mutabili, condivisione sicura di immutabili.\par
+\textbf{Motivazione.} Isolare candidato e stato corrente senza copiare inutilmente gli immutabili.\par
+\textbf{Tracciabilità.} RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-13.6 --- Transizioni di stato esplicite}
+\textbf{Decisione.} disattiva() e riattiva() pubblici; transizione ripetuta rifiutata, nessuna modifica; servizi verificano vincoli contestuali.\par
+\textbf{Motivazione.} Intenzione esplicita, niente setter booleano.\par
+\textbf{Tracciabilità.} FI-D03,D08,A03,A08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.1 --- Incapsulamento delle collezioni}
+\textbf{Decisione.} Quattro Map private; lookup dedicati e liste indipendenti complete; niente esposizione Map. Ordine delle liste interne non specificato.\par
+\textbf{Motivazione.} Lo stato non dipende da filtri GUI.\par
+\textbf{Tracciabilità.} DA-06.5\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.2 --- Sostituzione controllata}
+\textbf{Decisione.} sostituisciDocente e sostituisciAula per ogni modifica, anche attivazione; chiave vecchia esistente e nuova libera o uguale; verifica prima della rimozione.\par
+\textbf{Motivazione.} Coerenza ID/chiave e unicità.\par
+\textbf{Tracciabilità.} FI-D02,D03,D08,A02,A03,A08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.3 --- Copie difensive ingresso e uscita}
+\textbf{Decisione.} Mappe ricevono e restituiscono copie di Docente e Aula; prenotazioni e serie immutabili condivisibili.\par
+\textbf{Motivazione.} Impedire alias mutabili senza duplicare gli immutabili.\par
+\textbf{Tracciabilità.} RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.4 --- Lookup Optional}
+\textbf{Decisione.} trovaDocente, trovaAula, trovaPrenotazione, trovaSerie: Optional.empty se assenti; null/bianco invalido; liste vuote se nessun elemento.\par
+\textbf{Motivazione.} Distinguere assenza normale da input invalido.\par
+\textbf{Tracciabilità.} DA-14.1\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.5 --- Normalizzazione delle chiavi}
+\textbf{Decisione.} Email trim + lower Locale.ROOT, codice trim + upper Locale.ROOT; UUID canonici. Funzioni pubbliche statiche sulle entità per riuso.\par
+\textbf{Motivazione.} Confronti coerenti tra servizio, stato e riferimenti.\par
+\textbf{Tracciabilità.} FI-D01,D05,A01,A05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-14.6 --- Inserimento e rimozione}
+\textbf{Decisione.} aggiungiDocente/Aula/Prenotazione/Serie: non nulli, chiavi uniche, niente sovrascrittura; solo rimuoviPrenotazione. Serie e anagrafiche non rimosse fisicamente.\par
+\textbf{Motivazione.} Integrità strutturale e conservazione storico.\par
+\textbf{Tracciabilità.} FI-D03,A03,P07,P08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-15.1 --- API del coordinatore}
+\textbf{Decisione.} Costruttore con ArchivioPrenotaTe; snapshot(); eseguiModifica con parametro Function e risultato generico T. La firma completa è nel documento di design.\par
+\textbf{Motivazione.} Punto unico di commit, senza regole business.\par
+\textbf{Tracciabilità.} RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-15.2 --- Una sola copia per modifica}
+\textbf{Decisione.} Copia corrente, callback sul candidato, salva, pubblica, restituisce risultato. Callback non trattiene né restituisce candidato o riferimenti interni, non esegue I/O o chiamate annidate.\par
+\textbf{Motivazione.} Atomicità e semplicità; nessuna seconda copia.\par
+\textbf{Tracciabilità.} RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-15.3 --- Nessuna validazione globale nel coordinatore}
+\textbf{Decisione.} Regole contestuali nei servizi, locali nelle entità, strutturali nello stato, validazione esterna durante caricamento.\par
+\textbf{Motivazione.} Responsabilità distinte e nessuna duplicazione.\par
+\textbf{Tracciabilità.} DA-03, RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-15.4 --- Caricamento nel costruttore}
+\textbf{Decisione.} GestoreStato carica tramite archivio.carica(); file mancante produce stato vuoto, file esistente invalido blocca avvio.\par
+\textbf{Motivazione.} Non sovrascrivere accidentalmente dati danneggiati.\par
+\textbf{Tracciabilità.} RNF-02,RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-15.5 --- Esecuzione seriale}
+\textbf{Decisione.} Applicazione locale Linux/Windows, un processo e chiamate applicative sul JavaFX Application Thread; nessun synchronized o background per I/O. Lock di processo distinto.\par
+\textbf{Motivazione.} Evitare complessità concorrente non necessaria; misurare eventuali problemi prima di cambiare.\par
+\textbf{Tracciabilità.} RNF-03,RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-16.1 --- Contratto ArchivioPrenotaTe}
+\textbf{Decisione.} Costruttore con Path iniettato e Gson; carica() e salva(stato); non muta o trattiene stato.\par
+\textbf{Motivazione.} Testabilità con directory temporanee, separazione I/O.\par
+\textbf{Tracciabilità.} RNF-02,RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-16.2 --- Formato JSON con quattro array}
+\textbf{Decisione.} Oggetto JSON con array docenti, aule, prenotazioni, serie; date ISO-8601, idSerie null esplicito. Non serializzare le Map come oggetti con ID duplicato.\par
+\textbf{Motivazione.} Riduce duplicazione chiave/ID, disaccoppia formato e struttura interna; riutilizza inserimenti validanti. Con N=D+A+P+S, tempo atteso O(N) e memoria O(N) per entrambe le rappresentazioni con HashMap a costo medio ammortizzato O(1); differenze nelle costanti non misurate.\par
+\textbf{Tracciabilità.} DA-06.1, DA-06.4, RNF-02\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-16.3 --- Ricostruzione tramite Gson Tree Model}
+\textbf{Decisione.} UTF-8; parsing rigoroso compatibile con versione Gson da scegliere, verifica campi/tipi senza coercizioni, interi esatti, LocalDate/LocalDateTime.parse. Helper privati deserializzaDocente/Aula/Prenotazione/Serie. Ordine docenti, aule, serie, prenotazioni. Controllo riferimenti e duplicati, inattivi ammessi nello storico, nessun controllo temporale relativo a ora.\par
+\textbf{Motivazione.} Non bypassare costruttori validanti; no DTO o adapter. O(N) atteso per controlli strutturali/referenziali.\par
+\textbf{Tracciabilità.} RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-16.4 --- Sostituzione atomica del file}
+\textbf{Decisione.} Temp nella directory di archivio.json; scrittura e chiusura, Files.move con ATOMIC\_MOVE e REPLACE\_EXISTING; nessun fallback non atomico, errore propagato, cleanup best effort.\par
+\textbf{Motivazione.} Evitare JSON parziale. Supporto atomico dipende dal provider; nessuna garanzia di durabilità assoluta in caso di perdita di alimentazione senza fsync.\par
+\textbf{Tracciabilità.} RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-16.5 --- Traduzione degli errori I/O}
+\textbf{Decisione.} I/O, Gson, validazione/ricostruzione fallita diventano PersistenzaException(messaggio, causa).\par
+\textbf{Motivazione.} Controller distingue guasto tecnico da rifiuto applicativo.\par
+\textbf{Tracciabilità.} RNF-01,RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-17.1 --- Lock nel costruttore}
+\textbf{Decisione.} GestoreIstanza(Path) implements AutoCloseable, FileChannel.tryLock immediato, close idempotente; chiude canale su errore e rilascio anche in avvio fallito.\par
+\textbf{Motivazione.} Accesso esclusivo prima di leggere il JSON.\par
+\textbf{Tracciabilità.} DA-06.2, RNF-04\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-17.2 --- File lock separato persistente}
+\textbf{Decisione.} prenotate.lock vuoto nella stessa directory di archivio.json; CREATE, WRITE; non cancellare all’uscita, nessun PID. Null o OverlappingFileLockException: errore; OS rilascia lock.\par
+\textbf{Motivazione.} Il lock non segue il file JSON sostituito; evitare race sulla cancellazione del lock file.\par
+\textbf{Tracciabilità.} DA-17.1\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-18.1 --- Riferimento temporale unico}
+\textbf{Decisione.} Tre servizi con Clock iniettato; LocalDateTime.now(clock) una volta per operazione temporale; Clock.fixed nei test.\par
+\textbf{Motivazione.} Test deterministici, coerenza dei controlli.\par
+\textbf{Tracciabilità.} DA-11.6, FI-P02,P03,P04,P07,P08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-18.2 --- Contratti GestioneDocenti}
+\textbf{Decisione.} Sei operazioni pubbliche, riportate nel design di dettaglio; modifiche e cancellazioni secondo DA-05.3; ricerca AND solo attivi. Ordine cognome/nome preservato da FI-D04.\par
+\textbf{Motivazione.} Contratti verificabili; helper privati condividono controlli.\par
+\textbf{Tracciabilità.} FI-D01–D08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-18.3 --- Contratti GestioneAule}
+\textbf{Decisione.} Sei operazioni pubbliche; DA-12.3 e ciclo di vita; ricerca capienza minima null/zero/positiva, negativa rifiutata.\par
+\textbf{Motivazione.} Coerenza con le regole già stabilite; nessuna superclasse artificiale.\par
+\textbf{Tracciabilità.} FI-A01–A08\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-18.4 --- Contratti GestionePrenotazioni}
+\textbf{Decisione.} Sette operazioni; sovrapposizione positiva, conflitti aula OR docente; serie atomica, cancellazione parziale consentita. Ricerca disponibilità senza verifica anticipo (anche meno di 30 min); registrazione/cancellazione continuano a verificarlo.\par
+\textbf{Motivazione.} Separare occupazione fisica e ammissibilità della prenotazione; niente avvisi o controlli GUI aggiuntivi.\par
+\textbf{Tracciabilità.} FI-P01–P11, UC-P01–P06\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-19 --- Classi comuni}
+\textbf{Decisione.} Due RuntimeException con costruttori messaggio e messaggio/causa. EsitoCancellazioneSerie final con due liste non modificabili, non nulle, elementi non nulli e disgiunti; getter.\par
+\textbf{Motivazione.} Esiti tipizzati, incapsulamento e distinzione errori.\par
+\textbf{Tracciabilità.} FI-P08, RNF-01,RNF-05\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-20.1 --- MainController}
+\textbf{Decisione.} BorderPane, factory iniettata, caricaSezione tramite FXMLLoader, nuova vista a ogni navigazione; no cache.\par
+\textbf{Motivazione.} Reset naturale dei filtri.\par
+\textbf{Tracciabilità.} DA-07–DA-10\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-20.2 --- DocentiController}
+\textbf{Decisione.} Un servizio iniettato; TableView, filtri e dialoghi gestiti direttamente; conversioni GUI e presentazione errori.\par
+\textbf{Motivazione.} Nessuna duplicazione dei vincoli.\par
+\textbf{Tracciabilità.} UC-D01–D06\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-20.3 --- AuleController}
+\textbf{Decisione.} Un servizio iniettato; TableView, filtri e dialoghi; nessuna superclasse comune.\par
+\textbf{Motivazione.} Coesione per sezione.\par
+\textbf{Tracciabilità.} UC-A01–A06\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-20.4 --- PrenotazioniController}
+\textbf{Decisione.} Tre servizi iniettati per selettori e prenotazioni; TableView, ComboBox e dialoghi; esito cancellazione mostrato.\par
+\textbf{Motivazione.} Nessun accesso diretto allo stato, né controller per dialogo.\par
+\textbf{Tracciabilità.} UC-P01–P06\par\medskip
+\needspace{7\baselineskip}\subsection*{DA-21 --- Avvio, collegamento e chiusura}
+\textbf{Decisione.} PrenotaTeApp extends Application; start acquisisce lock, costruisce archivio, stato, Clock, servizi, factory e vista; errore avvio rilascia risorse. stop rilascia lock, non salva nuovamente.\par
+\textbf{Motivazione.} Composition root, niente Singleton/globali.\par
+\textbf{Tracciabilità.} TEC-01, TEC-03, RNF-02,RNF-04,RNF-05\par\medskip
+\end{document}

@@ -1,0 +1,7 @@
+/target/
+/archivio.json
+/prenotate.lock
+*.class
+.idea/
+*.iml
+.DS_Store

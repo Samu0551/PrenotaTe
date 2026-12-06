@@ -1,0 +1,28 @@
+sequenceDiagram
+participant PrenotaTeApp
+participant GestoreIstanza
+participant ArchivioPrenotaTe
+participant GestoreStato
+participant MainController
+PrenotaTeApp->>GestoreIstanza: «create» GestoreIstanza(percorsoLock)
+alt Lock acquisito
+GestoreIstanza-->>PrenotaTeApp: Istanza con lock
+PrenotaTeApp->>ArchivioPrenotaTe: «create» ArchivioPrenotaTe(percorsoArchivio)
+PrenotaTeApp->>GestoreStato: «create» GestoreStato(archivio)
+GestoreStato->>ArchivioPrenotaTe: carica()
+alt Assente o valido
+ArchivioPrenotaTe-->>GestoreStato: Stato vuoto se assente, altrimenti ricostruito
+GestoreStato-->>PrenotaTeApp: Gestore inizializzato
+Note over PrenotaTeApp: Crea Clock.systemDefaultZone() e tre servizi con stesso stato e clock
+PrenotaTeApp->>MainController: «create» MainController(controllerFactory)
+Note over PrenotaTeApp: FXMLLoader carica vista principale tramite factory; mostra Stage
+else Archivio esistente non valido
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>PrenotaTeApp: PersistenzaException
+PrenotaTeApp->>GestoreIstanza: close()
+Note over PrenotaTeApp: Mostra errore; interrompe avvio senza sovrascrivere
+end
+else Lock indisponibile o errore
+GestoreIstanza-->>PrenotaTeApp: PersistenzaException
+Note over PrenotaTeApp: Mostra errore; nessun caricamento archivio
+end

@@ -1,0 +1,351 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[italian]{babel}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[a4paper,top=25mm,bottom=24mm,left=25mm,right=24mm,headheight=23pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{Immagini/PNG/}}
+\usepackage{longtable,booktabs,array,ragged2e}
+\usepackage{fancyhdr,titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{needspace}
+\definecolor{navy}{HTML}{153048}
+\definecolor{teal}{HTML}{177C82}
+\definecolor{graytext}{HTML}{53616A}
+\definecolor{rulegray}{HTML}{D7E1E6}
+\definecolor{pale}{HTML}{EDF4F5}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdfauthor={Gruppo PrenotaTe},pdftitle={PrenotaTe}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.23}
+\setlist{noitemsep,topsep=3pt,leftmargin=1.5em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{19pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{graytext} PRENOTATE}
+\fancyhead[R]{\sffamily\small\color{graytext} CASI D’USO}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext} Versione 2.1 \quad|\quad 4 dicembre 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{graytext} \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\usepackage{tabularx}
+\newcommand{\coverpage}[2]{%
+\begin{titlepage}\thispagestyle{empty}
+\vspace*{27mm}
+{\sffamily\color{teal}\bfseries\large SPECIFICA DI PRODOTTO  /  PRENOTATE}\par
+\vspace{5mm}{\color{rulegray}\rule{\linewidth}{1pt}}\par
+\vspace{34mm}
+{\sffamily\bfseries\fontsize{38}{42}\selectfont\color{navy} PrenotaTe}\par
+\vspace{8mm}
+{\sffamily\fontsize{22}{29}\selectfont\color{graytext} #1}\par
+\vspace{13mm}
+{\color{teal}\rule{40mm}{2pt}}\par
+\vfill
+{\sffamily\large Versione 2.1}\par
+{\sffamily\color{graytext} 4 dicembre 2026}\par
+\vspace{15mm}
+{\sffamily\footnotesize\color{graytext} #2}\par
+\end{titlepage}
+}
+
+\begin{document}
+\coverpage{Descrizione dei casi d\textquotesingle uso}{Documentazione di prodotto}
+\tableofcontents
+\clearpage
+\section*{Introduzione}
+\addcontentsline{toc}{section}{Introduzione}
+Attore: Segretario. I casi d'uso descrivono le interazioni tra il Segretario e PrenotaTe, con riferimento ai requisiti funzionali della SRS.\par
+\section{Gestione docenti}
+\needspace{5\baselineskip}\subsection{UC-D01 --- Registrazione docente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D01\par
+\textbf{Precondizioni:} Archivio leggibile; il Segretario dispone dei dati del docente.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario avvia la registrazione e indica nome, cognome ed email istituzionale.
+\item Il sistema verifica completezza, sintassi e unicità dell'email tra tutti i docenti, attivi e non attivi.
+\item Il sistema salva il nuovo docente in stato attivo e conferma la registrazione.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Campo mancante, email non valida o già assegnata anche a un docente non attivo: rifiuto motivato senza alterare i dati; per un docente non attivo è prevista la riattivazione (UC-D06).\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di salvataggio: nessuna conferma; dati precedenti invariati.\par
+\textbf{Postcondizioni:} Il docente risulta registrato solo se il salvataggio riesce.\par
+\needspace{5\baselineskip}\subsection{UC-D02 --- Modifica docente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D02\par
+\textbf{Precondizioni:} Docente attivo selezionato; archivio disponibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona un docente attivo e propone eventuali modifiche a nome, cognome o email.
+\item Il sistema verifica lo stato delle prenotazioni associate all'istante della richiesta: senza prenotazioni consente tutti i campi; con sole prenotazioni terminate consente solo nome e cognome; con prenotazioni in corso o future non consente modifiche.
+\item Il sistema verifica completezza, sintassi e unicità globale dell'eventuale nuova email.
+\item Se tutti i vincoli sono rispettati, salva i nuovi dati e aggiorna l'elenco dei docenti.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Solo prenotazioni terminate: nome e cognome modificabili, ma una modifica dell'email viene rifiutata senza alterare alcun dato.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Almeno una prenotazione in corso o futura: qualunque modifica è rifiutata, inclusa quella di nome o cognome.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nell'istante esatto in cui finisce l'ultima prenotazione, questa è terminata: nome e cognome possono essere modificati, ma non l'email.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Campi mancanti, email duplicata o non valida: rifiuto senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di salvataggio: modifica non confermata; stato precedente preservato.\par
+\textbf{Postcondizioni:} Dati aggiornati soltanto se validi e consentiti; prenotazioni associate invariate. I dati descrittivi correnti del docente si riflettono nelle visualizzazioni che vi fanno riferimento.\par
+\needspace{5\baselineskip}\subsection{UC-D03 --- Elimina docente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D03\par
+\textbf{Precondizioni:} Docente attivo selezionato; archivio disponibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona il docente e richiede l'eliminazione.
+\item Il sistema verifica che non esistano prenotazioni associate con data e ora di fine successiva all'istante della richiesta.
+\item Il sistema contrassegna il docente come non attivo, conserva il suo record e le associazioni storiche e salva la modifica.
+\item Il sistema conferma l'operazione e il docente scompare dall'anagrafica operativa.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Esiste una prenotazione futura o in corso: rifiuto motivato senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Esistono soltanto prenotazioni terminate: l'eliminazione è consentita, ma le prenotazioni storiche restano memorizzate.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Salvataggio non riuscito: eliminazione non confermata, stato precedente preservato.\par
+\textbf{Postcondizioni:} Il docente viene eliminato logicamente (stato non attivo) e non appare nelle ricerche ordinarie; la sua email resta riservata e i riferimenti storici rimangono validi.\par
+\needspace{5\baselineskip}\subsection{UC-D04 --- Visualizza docenti}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D04\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre l'elenco docenti.
+\item Il sistema mostra soltanto i docenti attivi, ordinati per cognome, poi per nome.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Archivio vuoto: elenco vuoto con indicazione esplicita.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di lettura: segnalazione, nessun dato considerato attendibile.\par
+\textbf{Postcondizioni:} Nessun dato modificato.\par
+\needspace{5\baselineskip}\subsection{UC-D05 --- Ricerca docente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D05, FI-D06, FI-D07\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre la ricerca ed eventualmente indica email, nome e/o cognome.
+\item Il sistema applica corrispondenza esatta all'email e parziale a nome/cognome, senza distinzione maiuscole/minuscole.
+\item Se sono presenti più filtri, il sistema applica tutte le condizioni (AND) e mostra i risultati.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessun filtro: mostra tutti i docenti attivi; quelli non attivi rimangono esclusi dalla ricerca ordinaria.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessun risultato: messaggio esplicito e filtri mantenuti.\par
+\textbf{Postcondizioni:} Nessun dato modificato.\par
+\needspace{5\baselineskip}\subsection{UC-D06 --- Riattiva docente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-D08, IU-05\par
+\textbf{Precondizioni:} Archivio dei docenti leggibile; funzione di riattivazione accessibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre la funzione dedicata alla riattivazione e inserisce l'email istituzionale del docente.
+\item Il sistema ricerca la corrispondenza esatta, senza distinguere maiuscole e minuscole, nell'intero archivio e identifica il record non attivo.
+\item Il sistema mostra i dati identificativi del docente e richiede conferma della riattivazione.
+\item Il Segretario conferma.
+\item Il sistema ripristina lo stato attivo del medesimo docente, salva la modifica e ne conferma la riattivazione.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Email inesistente o sintatticamente non valida: messaggio di errore, nessuna modifica.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Docente già attivo: il sistema segnala che la riattivazione non è necessaria; nessuna modifica.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Il Segretario non conferma: operazione annullata senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Salvataggio fallito: il sistema non conferma la riattivazione e conserva lo stato precedente.\par
+\textbf{Postcondizioni:} Il medesimo docente torna disponibile nell'anagrafica operativa; email e prenotazioni storiche rimangono invariate, senza creare duplicati.\par
+\section{Gestione aule}
+\needspace{5\baselineskip}\subsection{UC-A01 --- Registrazione aula}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A01\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario inserisce codice, nome, edificio, piano e capienza.
+\item Il sistema verifica campi obbligatori, unicità del codice e capienza intera positiva.
+\item Il sistema salva l'aula e conferma.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Dati mancanti, codice duplicato o capienza non valida: rifiuto senza modifiche.\par
+\textbf{Postcondizioni:} Aula registrata solo se valida e salvata.\par
+\needspace{5\baselineskip}\subsection{UC-A02 --- Modifica aula}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A02\par
+\textbf{Precondizioni:} Aula attiva selezionata; archivio disponibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona un'aula attiva e indica i dati da modificare.
+\item Il sistema controlla le prenotazioni associate: in assenza di prenotazioni consente qualsiasi campo; se sono tutte terminate, consente soltanto nome, edificio e piano; se almeno una non è terminata, non permette modifiche.
+\item Il sistema verifica completezza, unicità dell'eventuale nuovo codice e capienza intera positiva.
+\item Se i vincoli sono rispettati, salva l'aula aggiornata e conferma la modifica.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Solo prenotazioni terminate: qualsiasi tentativo di modificare codice o capienza è rifiutato; nome, edificio e piano restano modificabili.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Esiste una prenotazione in corso o futura (fine successiva all'istante della richiesta): tutte le modifiche vengono rifiutate.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Dati mancanti, codice già utilizzato o capienza non intera positiva: rifiuto senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Salvataggio fallito: nessun aggiornamento confermato, stato precedente preservato.\par
+\textbf{Postcondizioni:} Se l'operazione riesce, l'aula è aggiornata; prenotazioni, intervalli e riferimenti restano invariati. Le informazioni descrittive dell'aula mostrano i valori attuali anche per i riferimenti storici.\par
+\needspace{5\baselineskip}\subsection{UC-A03 --- Elimina aula}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A03\par
+\textbf{Precondizioni:} Aula attiva selezionata; archivio disponibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona un'aula attiva, richiede l'eliminazione e conferma.
+\item Il sistema verifica che nessuna prenotazione associata abbia fine successiva all'istante della richiesta.
+\item Il sistema contrassegna l'aula come non attiva, conservando il record, il codice riservato e tutte le prenotazioni storiche.
+\item Il sistema salva e conferma; l'aula scompare da elenchi, ricerche ordinarie e disponibilità.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Prenotazione in corso o futura: eliminazione rifiutata senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Solo prenotazioni terminate: eliminazione consentita, storico invariato.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Annullamento o salvataggio non riuscito: nessuna eliminazione confermata.\par
+\textbf{Postcondizioni:} Aula non attiva ma conservata, senza perdita di riferimenti storici.\par
+\needspace{5\baselineskip}\subsection{UC-A04 --- Visualizza aule}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A07\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre l'elenco delle aule.
+\item Il sistema mostra tutte e sole le aule attive.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessuna aula attiva: elenco vuoto con messaggio; le aule non attive restano archiviate.\par
+\textbf{Postcondizioni:} Nessun dato modificato.\par
+\needspace{5\baselineskip}\subsection{UC-A05 --- Ricerca aule}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A04, FI-A05, FI-A06\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario inserisce, se desidera, nome, codice e/o capienza minima.
+\item Il sistema considera soltanto aule attive, confronta il nome parzialmente, il codice esattamente (senza distinzione maiuscole/minuscole), la capienza con $\geq$.
+\item Il sistema applica AND ai criteri specificati e mostra le aule corrispondenti.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Capienza minima negativa: richiesta rifiutata, filtri conservati. Una soglia zero non restringe i risultati.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessun filtro: tutte e sole le aule attive.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessun risultato: messaggio esplicito, filtri mantenuti.\par
+\textbf{Postcondizioni:} Nessun dato modificato.\par
+\needspace{5\baselineskip}\subsection{UC-A06 --- Riattiva aula}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-A08, IU-06\par
+\textbf{Precondizioni:} Archivio leggibile; funzione di riattivazione disponibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre il dialogo \emph{Riattiva aula} e inserisce il codice identificativo esatto.
+\item Il sistema cerca il codice nell'intero archivio, ignorando maiuscole e minuscole, e individua un record non attivo.
+\item Il sistema mostra i dati identificativi dell'aula e richiede conferma.
+\item Il Segretario conferma; il sistema ripristina lo stato attivo dello stesso record, salva e conferma.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Codice inesistente o aula già attiva: segnalazione e nessuna modifica.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Annullamento: nessuna modifica.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di salvataggio: riattivazione non confermata e stato precedente preservato.\par
+\textbf{Postcondizioni:} La medesima aula torna disponibile nell'anagrafica e nelle ricerche; codice e storico invariati.\par
+\section{Gestione prenotazioni}
+\needspace{5\baselineskip}\subsection{UC-P01 --- Ricerca aule disponibili}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P01, FI-A06, FI-P11\par
+\textbf{Precondizioni:} Archivio leggibile; ricerca preventiva facoltativa.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario indica data, ora iniziale e finale e, facoltativamente, la capienza minima. Può indicare una ricorrenza settimanale con data finale.
+\item Il sistema verifica intervallo valido nella stessa giornata, capienza minima eventualmente non negativa e, per le serie, almeno due occorrenze. Non verifica il preavviso di 30 minuti, riservato alla registrazione.
+\item Il sistema controlla le sole occupazioni delle aule attive, verificando tutte le settimane se richieste.
+\item Il sistema mostra le aule disponibili in ordine di capienza crescente.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Intervallo errato, capienza minima negativa o serie non valida: errore, valori di ricerca mantenuti.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessuna aula disponibile: messaggio esplicito e filtri conservati.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Gli impegni del docente non sono controllati in questa ricerca.\par
+\textbf{Postcondizioni:} Nessuna prenotazione è registrata o modificata; il risultato non implica che la registrazione sia consentita.\par
+\needspace{5\baselineskip}\subsection{UC-P02 --- Inserimento prenotazione singola}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P02, FI-P09, FI-P10, FI-P11\par
+\textbf{Precondizioni:} Aula registrata, docente registrato e attivo; archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario inserisce aula, docente, tipo e denominazione, data e ore.
+\item Il sistema verifica che aula e docente siano attivi, completezza, durata positiva nella stessa giornata e inizio con almeno 30 minuti di anticipo.
+\item Il sistema controlla obbligatoriamente le sovrapposizioni di aula e docente.
+\item Se non emergono conflitti, registra e conferma la prenotazione.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Dato mancante o orario non valido: rifiuto senza registrazione.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Sovrapposizione o duplicato: rifiuto con normale segnalazione di conflitto.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Intervalli consecutivi non sono conflittuali.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di salvataggio: nessuna modifica persistita.\par
+\textbf{Postcondizioni:} Una prenotazione salvata o nessun cambiamento.\par
+\needspace{5\baselineskip}\subsection{UC-P03 --- Inserimento prenotazione ricorrente}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P03, FI-P09, FI-P10, FI-P11\par
+\textbf{Precondizioni:} Aula registrata, docente registrato e attivo; archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario specifica i dati dell'attività, la ricorrenza settimanale e la data finale.
+\item Il sistema costruisce le occorrenze ogni sette giorni, includendo la data finale se coincide con l'occorrenza.
+\item Il sistema verifica almeno due occorrenze, anticipo minimo 30 minuti sulla prima, validità degli intervalli e assenza di conflitti di aula o docente per tutte.
+\item Il sistema salva tutte le occorrenze come un'unica operazione e conferma.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Una sola occorrenza, dati errati o qualsiasi conflitto: l'intera serie è rifiutata, nessuna occorrenza salvata.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Interruzione durante il salvataggio: al riavvio tutte le occorrenze oppure nessuna; dati precedenti integri.\par
+\textbf{Postcondizioni:} Serie completa salvata oppure archivio invariato.\par
+\needspace{5\baselineskip}\subsection{UC-P04 --- Visualizza e filtra prenotazioni}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P04, FI-P05, FI-P06\par
+\textbf{Precondizioni:} Archivio leggibile.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario apre l'elenco delle prenotazioni.
+\item Il sistema mostra le prenotazioni non ancora terminate ordinate per data e ora di inizio crescenti.
+\item Il Segretario può filtrare per aula e/o docente; il sistema applica i filtri con AND.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Prenotazioni con fine uguale all'istante attuale non sono più consultabili, ma restano salvate.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessun risultato: messaggio esplicito, filtri invariati.\par
+\textbf{Postcondizioni:} Nessun dato modificato.\par
+\needspace{5\baselineskip}\subsection{UC-P05 --- Cancella prenotazione}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P07\par
+\textbf{Precondizioni:} Prenotazione o occorrenza visibile selezionata.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona una singola prenotazione o un'occorrenza della serie.
+\item Il sistema verifica che manchino almeno 30 minuti all'inizio.
+\item Il sistema cancella la sola occorrenza selezionata e conferma.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Mancano meno di 30 minuti: rifiuta senza modifiche.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Errore di salvataggio: operazione non confermata.\par
+\textbf{Postcondizioni:} Le altre occorrenze ricorrenti restano invariate.\par
+\needspace{5\baselineskip}\subsection{UC-P06 --- Cancella prenotazioni future della serie}
+\textbf{Attore partecipante:} Segretario\par
+\textbf{Requisiti collegati:} FI-P08\par
+\textbf{Precondizioni:} Serie con occorrenza selezionata.\par
+\medskip\textbf{Flusso principale:}\par
+\begin{enumerate}
+\item Il Segretario seleziona l'occorrenza di partenza e richiede l'eliminazione delle successive, inclusa quella selezionata se ancora cancellabile.
+\item Il sistema individua, tra quella selezionata e le successive, soltanto le occorrenze che iniziano tra almeno 30 minuti.
+\item Il sistema cancella quelle ammissibili, preserva tutte le altre e comunica l'esito, segnalando le occorrenze mantenute.
+\end{enumerate}
+\medskip\textbf{Flussi alternativi / errori:}\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Nessuna occorrenza cancellabile: nessuna eliminazione e messaggio esplicito.\par
+\hangindent=1.5em\hangafter=1 \textbullet\quad Salvataggio non riuscito: l'operazione non è confermata e lo stato precedente è preservato.\par
+\textbf{Postcondizioni:} Solo le occorrenze nei limiti temporali risultano cancellate.\par
+\clearpage\section{Diagrammi dei casi d\textquotesingle uso}
+Le tre tavole rappresentano lo stesso attore, il Segretario, nelle tre aree funzionali.
+\subsection{Gestione docenti}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_docenti.png}\end{center}
+\subsection{Gestione aule}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_aule.png}\end{center}
+\subsection{Gestione prenotazioni}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_prenotazioni.png}\end{center}
+\end{document}

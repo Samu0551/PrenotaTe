@@ -1,0 +1,24 @@
+sequenceDiagram
+actor Segretario
+participant PrenotazioniController
+participant GestionePrenotazioni
+participant GestoreStato
+Segretario->>PrenotazioniController: Indica intervallo, capienza minima e ricorrenza facoltativa
+alt Intervallo singolo
+PrenotazioniController->>GestionePrenotazioni: cercaAuleDisponibili(inizio, fine, capienzaMinima)
+else Serie
+PrenotazioniController->>GestionePrenotazioni: cercaAuleDisponibiliSerie(inizio, fine, dataFineSerie, capienzaMinima)
+end
+GestionePrenotazioni->>GestoreStato: snapshot()
+GestoreStato-->>GestionePrenotazioni: Copia indipendente
+Note over GestionePrenotazioni: Valida intervalli e capienza; almeno due date se serie. Nessun anticipo minimo.
+alt Dati validi
+loop Per ogni aula attiva e ogni occorrenza
+Note over GestionePrenotazioni: Solo conflitti di aula; capienza >= minimo; tutte le date libere.
+end
+GestionePrenotazioni-->>PrenotazioniController: List<Aula> ordinate per capienza crescente
+PrenotazioniController-->>Segretario: Mostra risultati o nessuna disponibilità; filtri conservati
+else Dati invalidi
+GestionePrenotazioni-->>PrenotazioniController: OperazioneNonConsentitaException
+PrenotazioniController-->>Segretario: Mostra errore; mantiene input
+end

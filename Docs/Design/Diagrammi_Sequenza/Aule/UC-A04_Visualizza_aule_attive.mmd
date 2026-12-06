@@ -1,0 +1,17 @@
+sequenceDiagram
+actor Segretario
+participant AuleController
+participant GestioneAule
+participant GestoreStato
+Segretario->>AuleController: Apre sezione
+AuleController->>GestioneAule: cercaAule(null, null, null)
+GestioneAule->>GestoreStato: snapshot()
+GestoreStato-->>GestioneAule: Copia indipendente
+Note over GestioneAule: Solo attive; filtri AND; capienza minima inclusiva (null o >= 0)
+alt Input valido
+GestioneAule-->>AuleController: Lista di copie, anche vuota
+AuleController-->>Segretario: Tabella o messaggio nessun risultato; filtri conservati
+else Input invalido
+GestioneAule-->>AuleController: OperazioneNonConsentitaException
+AuleController-->>Segretario: Mostra motivo e conserva filtri
+end

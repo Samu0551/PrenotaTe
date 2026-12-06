@@ -1,0 +1,348 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[italian]{babel}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[a4paper,top=25mm,bottom=24mm,left=25mm,right=24mm,headheight=23pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{Immagini/PNG/}}
+\usepackage{longtable,booktabs,array,ragged2e,colortbl}
+\usepackage{fancyhdr,titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{needspace}
+\definecolor{navy}{HTML}{153048}
+\definecolor{teal}{HTML}{177C82}
+\definecolor{graytext}{HTML}{53616A}
+\definecolor{rulegray}{HTML}{D7E1E6}
+\definecolor{pale}{HTML}{EDF4F5}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdfauthor={Gruppo PrenotaTe},pdftitle={PrenotaTe}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.23}
+\setlist{noitemsep,topsep=3pt,leftmargin=1.5em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{19pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{graytext} PRENOTATE}
+\fancyhead[R]{\sffamily\small\color{graytext} DESIGN E DESIGN DI DETTAGLIO}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext} Versione 2.1 \quad|\quad 4 dicembre 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{graytext} \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\usepackage{tabularx}
+\newcommand{\coverpage}[2]{%
+\begin{titlepage}\thispagestyle{empty}
+\vspace*{27mm}
+{\sffamily\color{teal}\bfseries\large SPECIFICA DI PRODOTTO  /  PRENOTATE}\par
+\vspace{5mm}{\color{rulegray}\rule{\linewidth}{1pt}}\par
+\vspace{34mm}
+{\sffamily\bfseries\fontsize{38}{42}\selectfont\color{navy} PrenotaTe}\par
+\vspace{8mm}
+{\sffamily\fontsize{22}{29}\selectfont\color{graytext} #1}\par
+\vspace{13mm}
+{\color{teal}\rule{40mm}{2pt}}\par
+\vfill
+{\sffamily\large Versione 2.1}\par
+{\sffamily\color{graytext} 4 dicembre 2026}\par
+\vspace{15mm}
+{\sffamily\footnotesize\color{graytext} #2}\par
+\end{titlepage}
+}
+
+\begin{document}
+\coverpage{Design e design di dettaglio}{Architettura, contratti e diagrammi UML.}
+\begingroup\small\tableofcontents\endgroup\clearpage
+\section{Scopo del documento}
+Il documento descrive l’architettura di PrenotaTe, le responsabilità dei componenti, i contratti delle classi e le principali interazioni. I diagrammi UML e le motivazioni relative a coesione, accoppiamento e incapsulamento completano la specifica. La documentazione delle interfacce pubbliche è associata ai sorgenti Java mediante Doxygen.\par
+\section{Architettura e responsabilità}
+MVC con quattro controller JavaFX; tre servizi applicativi; quattro entità; quattro classi di persistenza/stato; tre classi comuni; una classe di avvio (19 classi totali). Il Segretario è l'unico attore GUI, il docente è un'entità del dominio. La factory in PrenotaTeApp inietta gli stessi servizi; i tre servizi condividono un solo GestoreStato e un Clock. Non esiste una dipendenza tra servizi. Il controller Prenotazioni usa tutti e tre per i selettori, senza conoscere Map, Gson o file.\par
+\textbf{Coesione.} Le entità garantiscono invarianti locali; il servizio verifica regole contestuali; StatoPrenotaTe garantisce struttura e copie; GestoreStato coordina le transazioni; ArchivioPrenotaTe gestisce esclusivamente I/O e ricostruzione; GestoreIstanza gestisce il lock. Il coordinatore non contiene regole del dominio. La GUI converte input e visualizza risultati senza duplicare validazioni.\par
+\textbf{Accoppiamento.} Le dipendenze iniettate sono esplicite. I servizi non usano direttamente JavaFX, Gson o filesystem, e non si richiamano a vicenda. La condivisione di GestoreStato evita stati divergenti. Non si aggiungono interfacce artificiali, DTO, superclassi, event bus o framework di injection per un beneficio non dimostrato.\par
+\textbf{Incapsulamento.} Le mappe non sono esposte; Docente e Aula sono copiati in ingresso e uscita; Prenotazione e SeriePrenotazioni sono immutabili. Lo snapshot è indipendente. La callback di modifica non deve trattenere riferimenti al candidato.\par
+\section{Regole trasversali e algoritmi}
+\subsection{Ciclo di vita delle anagrafiche}
+\begin{tabularx}{\linewidth}{lYY}\toprule
+Prenotazioni & Docente & Aula \\\midrule
+Nessuna & Tutti i campi & Tutti i campi \\
+Solo terminate & Nome, cognome & Nome, edificio, piano \\
+Non terminate & Nessuna modifica & Nessuna modifica \\\bottomrule\end{tabularx}
+\par Eliminazione logica consentita solo senza prenotazioni non terminate. Riattivazione esatta previa conferma; identità, storico e riserva degli identificativi conservati. Dati descrittivi correnti, non versionati.\par
+\subsection{Tempo e conflitti}
+Una sola acquisizione di LocalDateTime.now(clock) per operazione temporale; fine uguale ad adesso significa terminata. Preavviso minimo di 30 minuti inclusivo per registrazione e cancellazione, non per ricerca. Sovrapposizione positiva: inizio1 $<$ fine2 e inizio2 $<$ fine1. Conflitto se stessa aula oppure stesso docente; ricerca disponibilità solo aula. Serie settimanale con intervalli nello stesso giorno, almeno due date, termine inclusivo, nessun massimo; registrazione tutto-o-niente. Cancellazione da occorrenza rimuove solo quelle eleggibili a partire dalla selezionata.\par
+\subsection{Persistenza e complessità}
+JSON UTF-8: quattro array docenti, aule, prenotazioni, serie, non Map serializzate con chiave ripetuta. ID come riferimenti, date ISO-8601, idSerie null esplicito. Con $N=D+A+P+S$, ricostruzione strutturale e serializzazione hanno costo atteso $O(N)$ e memoria $O(N)$ (attributi di dimensione limitata, HashMap a costo medio ammortizzato costante). Gli array evitano la duplicazione della chiave e non vincolano il formato a HashMap; non si afferma un guadagno quantitativo non misurato. Caricamento rigoroso via Gson 2.11.0 (Tree Model) e costruttori validanti; ordine docenti, aule, serie, prenotazioni. Riferimenti a entità inattive ammessi per lo storico; niente rivalidazione di preavvisi storici.\par
+Ogni transazione di modifica esegue una sola copia candidata, callback validante del servizio, salvataggio temporaneo e sostituzione atomica, pubblicazione RAM e ritorno. Nessuna eccezione di cleanup deve invalidare un commit già riuscito. L'atomicità della sostituzione richiede supporto del provider; in assenza di fsync la sostituzione atomica non garantisce durabilità assoluta in caso di perdita di alimentazione. La corruzione rilevabile blocca l'avvio; una modifica esterna formalmente valida non è distinguibile senza meccanismi aggiuntivi non previsti.\par
+Scansione per presenza di prenotazioni associate: $O(P)$ nel caso peggiore; lista interna indipendente di dimensione $P$. Ricerca docenti con ordinamento: $O(D\log D)$ nel caso peggiore, oltre allo snapshot. Ricerca disponibilità singola implementabile con scansione per aula: $O(A P+A\log A)$, per $K$ date $O(K A P+A\log A)$; registrazione serie con scansioni ripetute del candidato: $O(K(P+K))$ come limite superiore, oltre a copia e I/O. Sono stime dell'approccio semplice, non misure. L’architettura utilizza le quattro mappe senza indici secondari.\par
+\section{Lettura dei diagrammi}
+Atlante UML separato: panoramica delle 19 classi (attributi e metodi omessi per leggibilità), diagrammi di dettaglio GUI, dominio, servizi, persistenza, comuni e tre viste di collaborazione. Il simbolo + è pubblico, - privato; readOnly indica final dove applicato; leaf indica una classe final; static e FXML sono annotazioni esplicite. Nella panoramica le associazioni interne del dominio sono omesse per leggibilità e sviluppate nella vista 03. Freccia tratteggiata = dipendenza; freccia aperta continua = associazione navigabile; triangolo vuoto = generalizzazione, tratteggiato = realizzazione; rombo pieno sul GestoreStato indica possesso dello stato corrente. Le associazioni del dominio sono logiche e risolte tramite identificativi, non riferimenti Java. Una prenotazione ha esattamente un docente e un'aula, zero o una serie; ciascun docente/aula/serie può avere zero o più prenotazioni.\par
+\clearpage\section{Package model}
+\needspace{10\baselineskip}\subsection{Docente}
+\textbf{Responsabilità.} Entità anagrafica mutabile; non conosce archivio né prenotazioni.\par\textbf{Invarianti e vincoli.} Nome e cognome non nulli/non bianchi; email istituzionale sintatticamente valida, normalizzata. Unicità globale e vincoli temporali sono esterni. Validazione locale fallita: OperazioneNonConsentitaException, stato immutato.\par
+\textbf{Attributi}\par
+{\small\ttfamily - nome : String\par - cognome : String\par - email : String\par - attivo : boolean\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Docente(nome : String, cognome : String, email : String)\par}Crea un docente attivo; valida e normalizza tutti i dati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Docente(nome : String, cognome : String, email : String, attivo : boolean)\par}Crea con stato esplicito, per ricostruzione e copia; stessi vincoli locali.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Docente(altro : Docente)\par}Copia indipendente di tutti gli attributi; altro non nullo.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getNome() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getCognome() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getEmail() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + isAttivo() : boolean\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiornaDati(nome : String, cognome : String, email : String) : void\par}Valida tutti i dati prima di assegnare; nessun aggiornamento parziale.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + disattiva() : void\par}Richiede attivo; imposta false, altrimenti eccezione applicativa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + riattiva() : void\par}Richiede non attivo; imposta true, altrimenti eccezione applicativa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + normalizzaEmail(email : String) : String \{static\}\par}Rimuove spazi ai bordi e converte in minuscolo Locale.ROOT; rifiuta null/vuoto.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - validaDati(nome : String, cognome : String, email : String) : void \{static\}\par}Valida vincoli locali; riusato da costruttori e aggiornamento.\par\smallskip
+\needspace{10\baselineskip}\subsection{Aula}
+\textbf{Responsabilità.} Entità anagrafica mutabile.\par\textbf{Invarianti e vincoli.} Campi testuali non nulli/non bianchi; codice normalizzato; capienza \textgreater{} 0. Unicità e vincoli sulle prenotazioni nel servizio. Errore locale: OperazioneNonConsentitaException, nessuna modifica.\par
+\textbf{Attributi}\par
+{\small\ttfamily - codice : String\par - nome : String\par - edificio : String\par - piano : String\par - capienza : int\par - attiva : boolean\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Aula(codice : String, nome : String, edificio : String, piano : String, capienza\par     : int)\par}Crea attiva; valida tutti i dati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Aula(codice : String, nome : String, edificio : String, piano : String, capienza\par     : int, attiva : boolean)\par}Crea con stato esplicito, per ricostruzione e copia.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Aula(altro : Aula)\par}Copia indipendente; altro non nullo.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getCodice() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getNome() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getEdificio() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getPiano() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getCapienza() : int\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + isAttiva() : boolean\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiornaDati(codice : String, nome : String, edificio : String, piano : String,\par     capienza : int) : void\par}Valida tutti i dati prima di aggiornare congiuntamente.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + disattiva() : void\par}Richiede attiva; imposta false.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + riattiva() : void\par}Richiede inattiva; imposta true.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + normalizzaCodice(codice : String) : String \{static\}\par}Trim e maiuscolo Locale.ROOT; rifiuta null/vuoto.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - validaDati(codice : String, nome : String, edificio : String, piano : String,\par     capienza : int) : void \{static\}\par}Valida campi locali.\par\smallskip
+\needspace{10\baselineskip}\subsection{Prenotazione}
+\textbf{Responsabilità.} Singola occorrenza immutabile (classe final).\par\textbf{Invarianti e vincoli.} Nessun setter. Identificativi immutabili, riferimenti logici tramite chiavi. Il servizio verifica conflitti, anticipo, esistenza e stato delle entità; il costruttore non dipende dal tempo. Errori locali: OperazioneNonConsentitaException.\par
+\textbf{Attributi}\par
+{\small\ttfamily - id : String \{readOnly\}\par - codiceAula : String \{readOnly\}\par - emailDocente : String \{readOnly\}\par - tipoAttivita : String \{readOnly\}\par - denominazione : String \{readOnly\}\par - inizio : LocalDateTime \{readOnly\}\par - fine : LocalDateTime \{readOnly\}\par - idSerie : String [0..1] \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + Prenotazione(id : String, codiceAula : String, emailDocente : String,\par     tipoAttivita : String, denominazione : String, inizio : LocalDateTime, fine :\par     LocalDateTime, idSerie : String)\par}UUID canonico; codice/email normalizzati; attività non bianche; inizio/fine non nulli, stesso giorno, fine \textgreater{} inizio; idSerie null o UUID valido.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getId() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getCodiceAula() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getEmailDocente() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getTipoAttivita() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getDenominazione() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getInizio() : LocalDateTime\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getFine() : LocalDateTime\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getIdSerie() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{10\baselineskip}\subsection{SeriePrenotazioni}
+\textbf{Responsabilità.} Identità e periodo originale di una ricorrenza settimanale; classe final.\par\textbf{Invarianti e vincoli.} Resta in archivio anche senza occorrenze; non memorizza una lista duplicata. Nessun setter. Errori locali: OperazioneNonConsentitaException.\par
+\textbf{Attributi}\par
+{\small\ttfamily - id : String \{readOnly\}\par - dataInizio : LocalDate \{readOnly\}\par - dataFineInclusiva : LocalDate \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + SeriePrenotazioni(id : String, dataInizio : LocalDate, dataFineInclusiva :\par     LocalDate)\par}UUID valido e canonico; date non nulle, termine almeno 7 giorni dopo l’inizio.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getId() : String\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getDataInizio() : LocalDate\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getDataFineInclusiva() : LocalDate\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\clearpage\section{Package service}
+\needspace{10\baselineskip}\subsection{GestioneDocenti}
+\textbf{Responsabilità.} Operazioni applicative sulle entità docenti, vincoli anagrafici e storici.\par\textbf{Invarianti e vincoli.} Dipendenze non nulle. Mutazioni tramite eseguiModifica; consultazioni tramite snapshot. Violazioni applicative: OperazioneNonConsentitaException; errori di salvataggio: PersistenzaException. Nessuna modifica pubblicata su errore. Clock letto una volta per operazione temporale; nessun accesso diretto al filesystem o alla GUI.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestoreStato : GestoreStato \{readOnly\}\par - clock : Clock \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + GestioneDocenti(gestoreStato : GestoreStato, clock : Clock)\par}Inietta dipendenze condivise non nulle.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + registraDocente(nome : String, cognome : String, email : String) : void\par}UC-D01: dati validi, email univoco anche tra inattivi; crea entità attiva e salva.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + modificaDocente(emailAttuale : String, nome : String, cognome : String,\par     nuovaEmail : String) : void\par}Entità esistente attiva, dati validi e nuova email libera. Nessuna prenotazione: tutti i dati; solo terminate: nome e cognome; email invariata; almeno una con fine \textgreater{} adesso: rifiuta l’intera richiesta. Aggiorna copia e chiave tramite sostituisciDocente; salva, riferimenti storici invariati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + eliminaDocente(email : String) : void\par}Entità attiva esistente, nessuna prenotazione con fine \textgreater{} adesso; disattiva logicamente e salva; identità e storico preservati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaDocenteDaRiattivare(email : String) : Docente\par}Identificativo valido di entità inattiva esistente; restituisce copia indipendente, altrimenti eccezione applicativa; nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + riattivaDocente(email : String) : void\par}Identificativo valido di entità inattiva esistente; riattiva stesso record e salva; identità e storico invariati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cercaDocenti(nome : String, cognome : String, email : String) : List\textless{}Docente\textgreater{}\par}Solo entità attive, filtri AND, null = omesso, confronto testuale senza distinzione di maiuscole; nome/cognome parziali, email esatta; ordine cognome, poi nome. Lista indipendente di copie, vuota se nessuna corrispondenza; nessuna scrittura.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - haPrenotazioni(stato : StatoPrenotaTe, email : String) : boolean\par}Esistenza di qualsiasi prenotazione associata.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - haPrenotazioniNonTerminate(stato : StatoPrenotaTe, email : String, adesso :\par     LocalDateTime) : boolean\par}Esistenza di prenotazione associata con fine \textgreater{} adesso.\par\smallskip
+\needspace{10\baselineskip}\subsection{GestioneAule}
+\textbf{Responsabilità.} Operazioni applicative sulle entità aule, vincoli anagrafici e storici.\par\textbf{Invarianti e vincoli.} Dipendenze non nulle. Mutazioni tramite eseguiModifica; consultazioni tramite snapshot. Violazioni applicative: OperazioneNonConsentitaException; errori di salvataggio: PersistenzaException. Nessuna modifica pubblicata su errore. Clock letto una volta per operazione temporale; nessun accesso diretto al filesystem o alla GUI.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestoreStato : GestoreStato \{readOnly\}\par - clock : Clock \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + GestioneAule(gestoreStato : GestoreStato, clock : Clock)\par}Inietta dipendenze condivise non nulle.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + registraAula(codice : String, nome : String, edificio : String, piano : String,\par     capienza : int) : void\par}UC-A01: dati validi, codice univoco anche tra inattivi; crea entità attiva e salva.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + modificaAula(codiceAttuale : String, nuovoCodice : String, nome : String,\par     edificio : String, piano : String, capienza : int) : void\par}Entità esistente attiva, dati validi e nuovo codice libero. Nessuna prenotazione: tutti i dati; solo terminate: nome, edificio e piano; codice e capienza invariati; almeno una con fine \textgreater{} adesso: rifiuta l’intera richiesta. Aggiorna copia e chiave tramite sostituisciAula; salva, riferimenti storici invariati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + eliminaAula(codice : String) : void\par}Entità attiva esistente, nessuna prenotazione con fine \textgreater{} adesso; disattiva logicamente e salva; identità e storico preservati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaAulaDaRiattivare(codice : String) : Aula\par}Identificativo valido di entità inattiva esistente; restituisce copia indipendente, altrimenti eccezione applicativa; nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + riattivaAula(codice : String) : void\par}Identificativo valido di entità inattiva esistente; riattiva stesso record e salva; identità e storico invariati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cercaAule(nome : String, codice : String, capienzaMinima : Integer) : List\textless{}Aula\textgreater{}\par}Solo entità attive, filtri AND, null = omesso, confronto testuale senza distinzione di maiuscole; nome parziale, codice esatto, capienza \textgreater{}= minimo; minimo null o \textgreater{}=0, negativo rifiutato. Lista indipendente di copie, vuota se nessuna corrispondenza; nessuna scrittura.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - haPrenotazioni(stato : StatoPrenotaTe, codice : String) : boolean\par}Esistenza di qualsiasi prenotazione associata.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - haPrenotazioniNonTerminate(stato : StatoPrenotaTe, codice : String, adesso :\par     LocalDateTime) : boolean\par}Esistenza di prenotazione associata con fine \textgreater{} adesso.\par\smallskip
+\needspace{10\baselineskip}\subsection{GestionePrenotazioni}
+\textbf{Responsabilità.} Registrazione, ricorrenze, conflitti, disponibilità e cancellazione.\par\textbf{Invarianti e vincoli.} Dipendenze non nulle. Mutazioni tramite eseguiModifica; consultazioni tramite snapshot. Violazioni applicative: OperazioneNonConsentitaException; errori di salvataggio: PersistenzaException. Nessuna modifica pubblicata su errore. Clock letto una volta per operazione temporale; nessun accesso diretto al filesystem o alla GUI.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestoreStato : GestoreStato \{readOnly\}\par - clock : Clock \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + GestionePrenotazioni(gestoreStato : GestoreStato, clock : Clock)\par}Inietta dipendenze non nulle.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + registraSingola(codiceAula : String, emailDocente : String, tipoAttivita :\par     String, denominazione : String, inizio : LocalDateTime, fine : LocalDateTime)\par     : String\par}UC-P02. Aula e docente attivi; dati validi; stesso giorno, durata positiva; inizio \textgreater{}= adesso+30 min; nessun conflitto di aula O docente. Crea UUID univoco, idSerie null; salva e restituisce ID.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + registraSerie(codiceAula : String, emailDocente : String, tipoAttivita : String,\par     denominazione : String, inizio : LocalDateTime, fine : LocalDateTime,\par     dataFineSerie : LocalDate) : String\par}UC-P03. Stessi vincoli; genera date ogni 7 giorni fino al termine incluso, almeno due occorrenze, nessun massimo; verifica tutte. Crea ID serie e UUID distinti, associa occorrenze; un solo commit, restituisce ID serie. Conflitto in una sola: nessuna registrazione.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cancellaSingola(idPrenotazione : String) : void\par}UC-P05. ID valido ed esistente; inizio \textgreater{}= adesso+30 min. Rimuove soltanto la prenotazione, anche se ricorrente; conserva serie e altre occorrenze; salva.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cancellaDaOccorrenza(idPrenotazione : String) : EsitoCancellazioneSerie\par}UC-P06. ID valido ed esistente, appartiene a serie. Considera stessa serie, inizio \textgreater{}= inizio selezionata; cancella solo quelle con inizio \textgreater{}= adesso+30 min, conserva altre e serie. Restituisce orari di inizio cancellati e mantenuti; commit unico se vi sono cancellazioni; nessuna cancellabile è esito valido senza modifica. La sequenza UC-P06 rappresenta una consultazione preliminare tramite snapshot per distinguere il caso senza cancellazioni; la transazione mantiene una sola copia candidata.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cercaAuleDisponibili(inizio : LocalDateTime, fine : LocalDateTime,\par     capienzaMinima : Integer) : List\textless{}Aula\textgreater{}\par}UC-P01. Intervallo valido nella stessa giornata, minimo null o non negativo. Solo aule attive, libere nell’intervallo, capienza \textgreater{}= minimo; ordine crescente per capienza. Non controlla anticipo né docente. Copie indipendenti, lista vuota ammessa, nessuna scrittura.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cercaAuleDisponibiliSerie(inizio : LocalDateTime, fine : LocalDateTime,\par     dataFineSerie : LocalDate, capienzaMinima : Integer) : List\textless{}Aula\textgreater{}\par}UC-P01. Stesse condizioni della ricerca singola; almeno due occorrenze ogni 7 giorni con termine inclusivo, aula libera in tutte. Riusa la generazione delle date; nessun preavviso minimo. Copie indipendenti, ordine capienza crescente.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + cercaPrenotazioni(codiceAula : String, emailDocente : String) :\par     List\textless{}Prenotazione\textgreater{}\par}UC-P04. Filtri esatti normalizzati AND, null = omesso. Solo fine \textgreater{} adesso, ordine crescente per inizio. Lista indipendente, elementi immutabili, vuota se nessun risultato. Nessuna scrittura.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - siSovrappongono(inizio1 : LocalDateTime, fine1 : LocalDateTime, inizio2 :\par     LocalDateTime, fine2 : LocalDateTime) : boolean\par}inizio1 \textless{} fine2 AND inizio2 \textless{} fine1; estremi contigui consentiti.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - haConflitti(stato : StatoPrenotaTe, codiceAula : String, emailDocente : String,\par     inizio : LocalDateTime, fine : LocalDateTime) : boolean\par}Sovrapposizione con stessa aula OR stesso docente.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - aulaDisponibile(stato : StatoPrenotaTe, codiceAula : String, inizio :\par     LocalDateTime, fine : LocalDateTime) : boolean\par}Assenza di sovrapposizioni per aula; non controlla il docente.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - generaDateSerie(dataInizio : LocalDate, dataFineInclusiva : LocalDate) :\par     List\textless{}LocalDate\textgreater{}\par}Date a distanza di 7 giorni; termine incluso; almeno due.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - rispettaAnticipoMinimo(inizio : LocalDateTime, adesso : LocalDateTime) : boolean\par}Vero se inizio non precede adesso + 30 minuti.\par\smallskip
+\clearpage\section{Package persistence}
+\needspace{10\baselineskip}\subsection{StatoPrenotaTe}
+\textbf{Responsabilità.} Contenitore strutturale delle quattro collezioni; no I/O, no regole contestuali.\par\textbf{Invarianti e vincoli.} Mappe inizializzate, chiavi normalizzate uguali agli ID, nessuna chiave o valore nullo, ID unici. Copie difensive ingresso/uscita per entità mutabili. Errori strutturali: OperazioneNonConsentitaException. Non espone Map.\par
+\textbf{Attributi}\par
+{\small\ttfamily - docenti : Map\textless{}String, Docente\textgreater{} \{readOnly\}\par - aule : Map\textless{}String, Aula\textgreater{} \{readOnly\}\par - prenotazioni : Map\textless{}String, Prenotazione\textgreater{} \{readOnly\}\par - serie : Map\textless{}String, SeriePrenotazioni\textgreater{} \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + StatoPrenotaTe()\par}Inizializza quattro mappe vuote.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + StatoPrenotaTe(altro : StatoPrenotaTe)\par}Copia indipendente delle quattro mappe: copie di Docente/Aula, riferimenti agli elementi immutabili Prenotazione/Serie.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaDocente(email : String) : Optional\textless{}Docente\textgreater{}\par}Normalizza chiave; null/bianco invalido; Optional.empty se assente, copia difensiva per mutabili.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getDocenti() : List\textless{}Docente\textgreater{}\par}Lista indipendente di tutte le entità, attive e inattive ove previsto; ordine non specificato; copie per mutabili, vuota ammessa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiungiDocente(docente : Docente) : void\par}Non nullo, ID unico; no sovrascrittura. Copia difensiva per mutabili; su errore nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaAula(codice : String) : Optional\textless{}Aula\textgreater{}\par}Normalizza chiave; null/bianco invalido; Optional.empty se assente, copia difensiva per mutabili.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getAule() : List\textless{}Aula\textgreater{}\par}Lista indipendente di tutte le entità, attive e inattive ove previsto; ordine non specificato; copie per mutabili, vuota ammessa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiungiAula(aula : Aula) : void\par}Non nullo, ID unico; no sovrascrittura. Copia difensiva per mutabili; su errore nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaPrenotazione(id : String) : Optional\textless{}Prenotazione\textgreater{}\par}Normalizza chiave; null/bianco invalido; Optional.empty se assente, copia difensiva per mutabili.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getPrenotazioni() : List\textless{}Prenotazione\textgreater{}\par}Lista indipendente di tutte le entità, attive e inattive ove previsto; ordine non specificato; copie per mutabili, vuota ammessa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiungiPrenotazione(prenotazione : Prenotazione) : void\par}Non nullo, ID unico; no sovrascrittura. Copia difensiva per mutabili; su errore nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + trovaSerie(id : String) : Optional\textless{}SeriePrenotazioni\textgreater{}\par}Normalizza chiave; null/bianco invalido; Optional.empty se assente, copia difensiva per mutabili.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getSerie() : List\textless{}SeriePrenotazioni\textgreater{}\par}Lista indipendente di tutte le entità, attive e inattive ove previsto; ordine non specificato; copie per mutabili, vuota ammessa.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + aggiungiSerie(serie : SeriePrenotazioni) : void\par}Non nullo, ID unico; no sovrascrittura. Copia difensiva per mutabili; su errore nessuna modifica.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + sostituisciDocente(emailAttuale : String, aggiornato : Docente) : void\par}Chiave attuale esistente, aggiornato non nullo, nuova chiave libera o identica; sostituzione con copia; se cambia chiave rimuove vecchia dopo tutte le verifiche.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + sostituisciAula(codiceAttuale : String, aggiornata : Aula) : void\par}Stesse garanzie della sostituzione docente.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + rimuoviPrenotazione(id : String) : void\par}Rimuove la prenotazione identificata da un UUID valido ed esistente; i servizi verificano la presenza prima della chiamata. Nessuna rimozione di serie o anagrafiche.\par\smallskip
+\needspace{10\baselineskip}\subsection{GestoreStato}
+\textbf{Responsabilità.} Coordina modifiche atomiche e snapshot; condivide stato tra servizi.\par\textbf{Invarianti e vincoli.} Non valida regole di business. Utilizzo seriale su JavaFX Application Thread, nessuna sincronizzazione interna. Dopo salvataggio riuscito pubblica senza operazioni fallibili intermedie.\par
+\textbf{Attributi}\par
+{\small\ttfamily - statoCorrente : StatoPrenotaTe\par - archivio : ArchivioPrenotaTe \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + GestoreStato(archivio : ArchivioPrenotaTe)\par}Dipendenza non nulla; carica una volta mediante archivio.carica(); errore blocca costruzione.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + snapshot() : StatoPrenotaTe\par}Restituisce copia indipendente, nessun I/O.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + eseguiModifica\textless{}T\textgreater{}(operazione : Function\textless{}StatoPrenotaTe, T\textgreater{}) : T\par}Un solo candidato da costruttore di copia; operazione non nulla, applica sul candidato, salva, pubblica candidato in RAM, restituisce risultato. Callback non trattiene né restituisce candidato o riferimenti interni, non esegue I/O né chiamate annidate. Eccezioni prima del commit: scarta candidato e propaga; nessuna seconda copia.\par\smallskip
+\needspace{10\baselineskip}\subsection{ArchivioPrenotaTe}
+\textbf{Responsabilità.} Solo I/O e ricostruzione controllata dei dati.\par\textbf{Invarianti e vincoli.} JSON UTF-8 con array docenti, aule, prenotazioni, serie; date ISO-8601, idSerie null esplicito. Non rivaluta vincoli temporali correnti durante caricamento; nessun DTO o adapter. Integrità referenziale inclusa; eventuali alterazioni esterne valide non sono rilevabili senza autenticazione.\par
+\textbf{Attributi}\par
+{\small\ttfamily - percorsoArchivio : Path \{readOnly\}\par - gson : Gson \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + ArchivioPrenotaTe(percorsoArchivio : Path)\par}Path non nullo; configura Gson; nessuna lettura nel costruttore.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + carica() : StatoPrenotaTe\par}File assente: stato vuoto; file esistente: lettura UTF-8, JSON Tree Model, tipi/campi verificati, costruttori validanti, inserimento docenti, aule, serie, prenotazioni; controlla riferimenti e duplicati. Invalido/illeggibile: PersistenzaException con causa, mai stato vuoto sostitutivo.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + salva(stato : StatoPrenotaTe) : void\par}Non muta né trattiene stato; costruisce JSON Tree esplicito; scrive temp stessa directory, chiude, Files.move con ATOMIC\_MOVE e REPLACE\_EXISTING; nessun fallback non atomico. Errori: PersistenzaException; temp rimosso best effort.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - deserializzaDocente(oggetto : JsonObject) : Docente\par}Verifica campi e tipi, converte e invoca costruttore validante.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - deserializzaAula(oggetto : JsonObject) : Aula\par}Verifica campi e tipi, converte e invoca costruttore validante.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - deserializzaPrenotazione(oggetto : JsonObject) : Prenotazione\par}Verifica campi e tipi, converte e invoca costruttore validante.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - deserializzaSerie(oggetto : JsonObject) : SeriePrenotazioni\par}Verifica campi e tipi, converte e invoca costruttore validante.\par\smallskip
+\needspace{10\baselineskip}\subsection{GestoreIstanza}
+\textbf{Responsabilità.} Accesso esclusivo al file locale; implementa AutoCloseable.\par\textbf{Invarianti e vincoli.} File prenotate.lock vuoto persistente nella directory di archivio.json; nessun PID o timestamp; OS rilascia lock alla terminazione. File distinto dal JSON sostituito atomicamente.\par
+\textbf{Attributi}\par
+{\small\ttfamily - canale : FileChannel\par - lock : FileLock\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + GestoreIstanza(percorsoLock : Path)\par}Apre CREATE, WRITE; tryLock immediato. Se null, OverlappingFileLockException o I/O: chiude canale e solleva PersistenzaException.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + close() : void\par}Idempotente; rilascia lock e chiude canale, anche in caso di avvio fallito. Non cancella file lock.\par\smallskip
+\clearpage\section{Package common}
+\needspace{10\baselineskip}\subsection{OperazioneNonConsentitaException}
+\textbf{Responsabilità.} Dati non validi o violazioni applicative; messaggio leggibile.\par\textbf{Invarianti e vincoli.} Estende RuntimeException; unchecked, nessun campo applicativo aggiuntivo.\par
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + OperazioneNonConsentitaException(messaggio : String)\par}Delega a super(messaggio).\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + OperazioneNonConsentitaException(messaggio : String, causa : Throwable)\par}Delega a super(messaggio, causa).\par\smallskip
+\needspace{10\baselineskip}\subsection{PersistenzaException}
+\textbf{Responsabilità.} Errore di I/O, caricamento, commit o lock; causa originale conservata.\par\textbf{Invarianti e vincoli.} Estende RuntimeException; unchecked, nessun campo applicativo aggiuntivo.\par
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + PersistenzaException(messaggio : String)\par}Delega a super(messaggio).\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + PersistenzaException(messaggio : String, causa : Throwable)\par}Delega a super(messaggio, causa).\par\smallskip
+\needspace{10\baselineskip}\subsection{EsitoCancellazioneSerie}
+\textbf{Responsabilità.} Risultato immutabile della cancellazione da occorrenza; classe final.\par\textbf{Invarianti e vincoli.} Liste non modificabili; orari di inizio delle occorrenze considerate; possono essere vuote. Nessuna cancellazione non è un errore.\par
+\textbf{Attributi}\par
+{\small\ttfamily - cancellate : List\textless{}LocalDateTime\textgreater{} \{readOnly\}\par - mantenute : List\textless{}LocalDateTime\textgreater{} \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + EsitoCancellazioneSerie(cancellate : List\textless{}LocalDateTime\textgreater{}, mantenute :\par     List\textless{}LocalDateTime\textgreater{})\par}Liste non nulle, elementi non nulli, disgiunte; copie difensive non modificabili.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getCancellate() : List\textless{}LocalDateTime\textgreater{}\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + getMantenute() : List\textless{}LocalDateTime\textgreater{}\par}Restituisce il valore dell’attributo; nessun effetto sullo stato.\par\smallskip
+\clearpage\section{Package controller}
+\needspace{10\baselineskip}\subsection{MainController}
+\textbf{Responsabilità.} Navigazione e contenitore della finestra principale.\par\textbf{Invarianti e vincoli.} Nessun accesso ai servizi o allo stato; nessuna cache di viste.\par
+\textbf{Attributi}\par
+{\small\ttfamily - contenitorePrincipale : BorderPane \{FXML\}\par - controllerFactory : Callback\textless{}Class\textless{}?\textgreater{}, Object\textgreater{} \{readOnly\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + MainController(controllerFactory : Callback\textless{}Class\textless{}?\textgreater{}, Object\textgreater{})\par}Riceve factory non nulla.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - initialize() : void \{FXML\}\par}Inizializza finestra e sezione iniziale.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - mostraDocenti() : void \{FXML\}\par}Carica la sezione.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - mostraAule() : void \{FXML\}\par}Carica la sezione.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - mostraPrenotazioni() : void \{FXML\}\par}Carica la sezione.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - caricaSezione(percorsoFxml : String) : void\par}FXMLLoader con factory; ricrea vista e controller, aggiorna dati, sostituisce centro solo dopo caricamento.\par\smallskip
+\needspace{10\baselineskip}\subsection{DocentiController}
+\textbf{Responsabilità.} Gestisce sezione docenti e dialoghi.\par\textbf{Invarianti e vincoli.} Nessuna regola business duplicata, nessun accesso a StatoPrenotaTe. Conversioni GUI e gestione errori; conserva input e filtri dopo errore, mantiene filtri dopo modifica riuscita, reset al cambio sezione. Gli elementi FXML sono associati alla vista della sezione.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestioneDocenti : GestioneDocenti \{readOnly\}\par - tabellaDocenti : TableView\textless{}Docente\textgreater{} \{FXML\}\par - filtroNome : TextField \{FXML\}\par - filtroCognome : TextField \{FXML\}\par - filtroEmail : TextField \{FXML\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + DocentiController(gestioneDocenti : GestioneDocenti)\par}Inietta i servizi non nulli.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - initialize() : void \{FXML\}\par}Configura colonne, eventuali selettori e carica dati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - registraDocente() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - modificaDocente() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - eliminaDocente() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cercaDocenti() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - azzeraFiltri() : void \{FXML\}\par}Azzera filtri e ricarica tabella.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - riattivaDocente() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - aggiornaTabella() : void\par}Invoca ricerca con filtri correnti e aggiorna ObservableList.\par\smallskip
+\needspace{10\baselineskip}\subsection{AuleController}
+\textbf{Responsabilità.} Gestisce sezione aule e dialoghi.\par\textbf{Invarianti e vincoli.} Nessuna regola business duplicata, nessun accesso a StatoPrenotaTe. Conversioni GUI e gestione errori; conserva input e filtri dopo errore, mantiene filtri dopo modifica riuscita, reset al cambio sezione. Gli elementi FXML sono associati alla vista della sezione.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestioneAule : GestioneAule \{readOnly\}\par - tabellaAule : TableView\textless{}Aula\textgreater{} \{FXML\}\par - filtroNome : TextField \{FXML\}\par - filtroCodice : TextField \{FXML\}\par - filtroCapienza : TextField \{FXML\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + AuleController(gestioneAule : GestioneAule)\par}Inietta i servizi non nulli.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - initialize() : void \{FXML\}\par}Configura colonne, eventuali selettori e carica dati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - registraAula() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - modificaAula() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - eliminaAula() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cercaAule() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - azzeraFiltri() : void \{FXML\}\par}Azzera filtri e ricarica tabella.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - riattivaAula() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - aggiornaTabella() : void\par}Invoca ricerca con filtri correnti e aggiorna ObservableList.\par\smallskip
+\needspace{10\baselineskip}\subsection{PrenotazioniController}
+\textbf{Responsabilità.} Gestisce sezione prenotazioni e dialoghi.\par\textbf{Invarianti e vincoli.} Nessuna regola business duplicata, nessun accesso a StatoPrenotaTe. Conversioni GUI e gestione errori; conserva input e filtri dopo errore, mantiene filtri dopo modifica riuscita, reset al cambio sezione. Gli elementi FXML sono associati alla vista della sezione.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestionePrenotazioni : GestionePrenotazioni \{readOnly\}\par - gestioneDocenti : GestioneDocenti \{readOnly\}\par - gestioneAule : GestioneAule \{readOnly\}\par - tabellaPrenotazioni : TableView\textless{}Prenotazione\textgreater{} \{FXML\}\par - filtroAula : ComboBox\textless{}Aula\textgreater{} \{FXML\}\par - filtroDocente : ComboBox\textless{}Docente\textgreater{} \{FXML\}\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + PrenotazioniController(gestionePrenotazioni : GestionePrenotazioni,\par     gestioneDocenti : GestioneDocenti, gestioneAule : GestioneAule)\par}Inietta i servizi non nulli.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - initialize() : void \{FXML\}\par}Configura colonne, eventuali selettori e carica dati.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - registraSingola() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - registraSerie() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cercaAuleDisponibili() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cancellaSingola() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cancellaDaOccorrenza() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - cercaPrenotazioni() : void \{FXML\}\par}Gestisce evento, conversione input e dialogo/filtri; invoca servizio competente, presenta esito.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - azzeraFiltri() : void \{FXML\}\par}Azzera filtri e ricarica tabella.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - aggiornaTabella() : void\par}Invoca ricerca con filtri correnti e aggiorna ObservableList.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - mostraEsitoCancellazione(esito : EsitoCancellazioneSerie) : void\par}Presenta cancellate e mantenute.\par\smallskip
+\clearpage\section{Package application}
+\needspace{10\baselineskip}\subsection{PrenotaTeApp}
+\textbf{Responsabilità.} Composition root JavaFX, estende Application.\par\textbf{Invarianti e vincoli.} Una sola istanza, stesso GestoreStato e Clock per tutti i servizi, niente Singleton o variabili globali. Tutte le operazioni applicative sulla JavaFX Application Thread.\par
+\textbf{Attributi}\par
+{\small\ttfamily - gestoreIstanza : GestoreIstanza\par - gestioneDocenti : GestioneDocenti\par - gestioneAule : GestioneAule\par - gestionePrenotazioni : GestionePrenotazioni\par}
+\textbf{Operazioni e contratti}\par
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + start(stage : Stage) : void\par}Acquisisce lock, costruisce archivio e gestore (caricamento), crea Clock e servizi condivisi, FXMLLoader/factory, mostra Stage. Se avvio fallisce segnala e rilascia risorse.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + stop() : void\par}Rilascia lock idempotentemente; nessun salvataggio aggiuntivo.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} + main(args : String[]) : void \{static\}\par}Avvia Application.launch.\par\smallskip
+\needspace{3\baselineskip}{\footnotesize\ttfamily\color{navy} - creaController(tipo : Class\textless{}?\textgreater{}) : Object\par}Factory che crea MainController con la factory stessa e controller di sezione con servizi iniettati.\par\smallskip
+\clearpage\section{Tracciabilità e criteri di verifica}
+La matrice FI--UC--servizio--operazione--sequenza, contenuta nella sottocartella Tracciabilita del Design, collega i requisiti funzionali ai casi d'uso, ai contratti pubblici e alle interazioni UML. Per i requisiti non funzionali e le decisioni trasversali identifica i componenti responsabili e gli scenari di verifica.
+\par
+\subsection{Criteri di verifica dei contratti}
+Gli scenari seguenti specificano i comportamenti attesi e costituiscono criteri di accettazione dei contratti.\par
+\begin{tabularx}{\linewidth}{lY}\toprule
+\textbf{Riferimento} & \textbf{Comportamento atteso} \\\midrule
+FI-D02/D03, FI-A02/A03 & Applicare i vincoli anagrafici in funzione delle prenotazioni associate; fine uguale ad adesso significa terminata. \\
+FI-A06, FI-P01 & Includere la capienza esattamente uguale al minimo; ricerca della disponibilità senza preavviso minimo. \\
+FI-P02/P03/P07 & Rifiutare anticipo di 29 minuti; ammettere 30 e 31 minuti se gli altri vincoli sono rispettati. \\
+FI-P09/P10 & Consentire intervalli contigui; rifiutare sovrapposizioni per sola aula o solo docente. \\
+FI-P03 & Rifiutare serie con una sola occorrenza; ammettere almeno due se valide; conflitto nell'ultima occorrenza: nessuna registrazione. \\
+FI-P04/P08 & Escludere prenotazioni terminate; distinguere cancellazione completa, parziale e nessuna cancellazione. \\
+RNF-02/04/05 & Preservare lo stato precedente in caso di errore I/O; verificare lock esclusivo e rifiuto dell'archivio invalido. \\
+DA-13/14/19 & Verificare invarianti, copie difensive e immutabilità dei risultati. \\\bottomrule
+\end{tabularx}
+\par
+\subsection{Corrispondenza con i sorgenti}
+Le firme e i contratti delle 19 classi costituiscono il riferimento per gli scheletri Java e la documentazione Doxygen delle interfacce pubbliche. I casi di verifica derivano dai requisiti e dalle postcondizioni, in modo da mantenere la tracciabilità durante l'implementazione.
+\end{document}

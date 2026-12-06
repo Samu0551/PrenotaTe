@@ -1,0 +1,37 @@
+sequenceDiagram
+actor Segretario
+participant PrenotazioniController
+participant GestionePrenotazioni
+participant GestoreStato
+participant ArchivioPrenotaTe
+Segretario->>PrenotazioniController: Seleziona occorrenza della serie e conferma
+PrenotazioniController->>GestionePrenotazioni: cancellaDaOccorrenza(idPrenotazione)
+Note over GestionePrenotazioni: adesso = LocalDateTime.now(clock) una volta
+GestionePrenotazioni->>GestoreStato: snapshot()
+GestoreStato-->>GestionePrenotazioni: Copia indipendente
+Note over GestionePrenotazioni: Verifica ID e appartenenza a serie; individua selezionata e successive
+alt ID valido, almeno una cancellabile
+GestionePrenotazioni->>GestoreStato: eseguiModifica(operazione)
+Note over GestoreStato: Candidato; callback del servizio rimuove soltanto inizio >= adesso+30 min
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+alt Salvataggio riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: Pubblica candidato
+GestoreStato-->>GestionePrenotazioni: EsitoCancellazioneSerie
+GestionePrenotazioni-->>PrenotazioniController: EsitoCancellazioneSerie
+PrenotazioniController->>GestionePrenotazioni: cercaPrenotazioni(codiceAula, emailDocente)
+GestionePrenotazioni-->>PrenotazioniController: Lista aggiornata
+PrenotazioniController-->>Segretario: Mostra esito e aggiorna tabella
+else Salvataggio fallito
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>GestionePrenotazioni: PersistenzaException
+GestionePrenotazioni-->>PrenotazioniController: PersistenzaException
+PrenotazioniController-->>Segretario: Mostra errore; nessuna cancellazione pubblicata
+end
+else ID valido, nessuna cancellabile
+GestionePrenotazioni-->>PrenotazioniController: Esito con cancellate vuote
+PrenotazioniController-->>Segretario: Mostra mantenute; nessuna modifica
+else ID inesistente o non di serie
+GestionePrenotazioni-->>PrenotazioniController: OperazioneNonConsentitaException
+PrenotazioniController-->>Segretario: Mostra motivo
+end

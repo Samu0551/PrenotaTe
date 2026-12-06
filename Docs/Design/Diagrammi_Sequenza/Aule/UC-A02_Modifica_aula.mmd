@@ -1,0 +1,33 @@
+sequenceDiagram
+actor Segretario
+participant AuleController
+participant GestioneAule
+participant GestoreStato
+participant ArchivioPrenotaTe
+Segretario->>AuleController: Compila / seleziona e conferma
+AuleController->>GestioneAule: modificaAula(codiceAttuale, nuovoCodice, nome, edificio, piano, capienza)
+Note over GestioneAule: adesso = LocalDateTime.now(clock), una sola acquisizione
+GestioneAule->>GestoreStato: eseguiModifica(operazione)
+Note over GestoreStato: Una copia candidata; callback del servizio (TEC-02)
+Note over GestioneAule: Nessuna prenotazione: tutti i dati; solo terminate: nome/edificio/piano; altrimenti rifiuto. Codice unico. aggiornaDati e sostituisciAula sul candidato.
+alt Vincoli rispettati
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+alt Salvataggio riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: Pubblica candidato in RAM
+GestoreStato-->>GestioneAule: null (Void)
+GestioneAule-->>AuleController: void
+AuleController->>GestioneAule: cercaAule(nome, codice, capienzaMinima)
+GestioneAule-->>AuleController: Lista aggiornata
+AuleController-->>Segretario: Aggiorna tabella con filtri correnti e mostra esito
+else Salvataggio fallito
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>GestioneAule: PersistenzaException
+GestioneAule-->>AuleController: PersistenzaException
+AuleController-->>Segretario: Mostra errore; dati precedenti invariati
+end
+else Vincoli violati
+GestoreStato-->>GestioneAule: OperazioneNonConsentitaException
+GestioneAule-->>AuleController: OperazioneNonConsentitaException
+AuleController-->>Segretario: Mostra motivo; nessuna modifica
+end

@@ -1,0 +1,28 @@
+Requisito FI,Caso/i d uso,Servizio responsabile,Diagramma/i di sequenza,Operazioni pubbliche,Scenario di verifica
+FI-D01,UC-D01,GestioneDocenti,UC-D01_Registra_docente,registraDocente,Email duplicata anche inattivo
+FI-D02,UC-D02,GestioneDocenti,UC-D02_Modifica_docente,modificaDocente,Nessuna/storiche/non terminate; email riservata
+FI-D03,UC-D03,GestioneDocenti,UC-D03_Elimina_docente_logicamente,eliminaDocente,Fine = ora; futura vietata
+FI-D04,UC-D04,GestioneDocenti,UC-D04_Visualizza_docenti_attivi,cercaDocenti,Ordine cognome/nome; inattivi esclusi
+FI-D05,UC-D05,GestioneDocenti,UC-D05_Ricerca_docenti,cercaDocenti,"Filtri AND, email esatta, nome/cognome parziali"
+FI-D06,UC-D05,GestioneDocenti,UC-D05_Ricerca_docenti,cercaDocenti,"Filtri AND, email esatta, nome/cognome parziali"
+FI-D07,UC-D05,GestioneDocenti,UC-D05_Ricerca_docenti,cercaDocenti,"Filtri AND, email esatta, nome/cognome parziali"
+FI-D08,UC-D06,GestioneDocenti,UC-D06_Riattiva_docente,trovaDocenteDaRiattivare; riattivaDocente,"Ricerca esatta, conferma, stesso record"
+FI-A01,UC-A01,GestioneAule,UC-A01_Registra_aula,registraAula,Capienza 0; codice duplicato inattivo
+FI-A02,UC-A02,GestioneAule,UC-A02_Modifica_aula,modificaAula,Tre stati storico; codice e capienza bloccati con storico
+FI-A03,UC-A03,GestioneAule,UC-A03_Elimina_aula_logicamente,eliminaAula,Fine = ora; futura vietata
+FI-A04,UC-A05,GestioneAule,UC-A05_Ricerca_aule,cercaAule,"Minimo uguale, 0, negativo; AND"
+FI-A05,UC-A05,GestioneAule,UC-A05_Ricerca_aule,cercaAule,"Minimo uguale, 0, negativo; AND"
+FI-A06,UC-A05,GestioneAule,UC-A05_Ricerca_aule,cercaAule,"Minimo uguale, 0, negativo; AND"
+FI-A07,UC-A04,GestioneAule,UC-A04_Visualizza_aule_attive,cercaAule,"Solo attive, lista vuota"
+FI-A08,UC-A06,GestioneAule,UC-A06_Riattiva_aula,trovaAulaDaRiattivare; riattivaAula,"Stesso codice, riattivazione"
+FI-P01,UC-P01,GestionePrenotazioni,UC-P01_Ricerca_aule_disponibili,cercaAuleDisponibili; cercaAuleDisponibiliSerie,Ricerca con 20 minuti; registrazione rifiutata; serie occupata una data
+FI-P02,UC-P02,GestionePrenotazioni,UC-P02_Registra_prenotazione_singola,registraSingola,"29/30/31 min, conflitto aula o docente, contiguità"
+FI-P03,UC-P03,GestionePrenotazioni,UC-P03_Registra_serie_settimanale,registraSerie,"1/2 occorrenze, termine incluso, conflitto ultima data = zero salvataggi"
+FI-P04,UC-P04,GestionePrenotazioni,UC-P04_Visualizza_e_filtra_prenotazioni,cercaPrenotazioni,Fine = ora esclusa; ordine e AND
+FI-P05,UC-P04,GestionePrenotazioni,UC-P04_Visualizza_e_filtra_prenotazioni,cercaPrenotazioni,Fine = ora esclusa; ordine e AND
+FI-P06,UC-P04,GestionePrenotazioni,UC-P04_Visualizza_e_filtra_prenotazioni,cercaPrenotazioni,Fine = ora esclusa; ordine e AND
+FI-P07,UC-P05,GestionePrenotazioni,UC-P05_Cancella_singola_prenotazione,cancellaSingola,29/30/31 min; cancella solo selezionata
+FI-P08,UC-P06,GestionePrenotazioni,UC-P06_Cancella_occorrenze_successive_della_serie,cancellaDaOccorrenza,Esito completo/parziale/vuoto; rollback I/O
+FI-P09,UC-P02; UC-P03,GestionePrenotazioni,UC-P02_Registra_prenotazione_singola; UC-P03_Registra_serie_settimanale,registraSingola; registraSerie,"29/30/31 min, conflitto aula o docente, contiguità; 1/2 occorrenze, termine incluso, conflitto ultima data = zero salvataggi"
+FI-P10,UC-P02; UC-P03,GestionePrenotazioni,UC-P02_Registra_prenotazione_singola; UC-P03_Registra_serie_settimanale,registraSingola; registraSerie,"29/30/31 min, conflitto aula o docente, contiguità; 1/2 occorrenze, termine incluso, conflitto ultima data = zero salvataggi"
+FI-P11,UC-P01; UC-P02; UC-P03,GestionePrenotazioni,UC-P01_Ricerca_aule_disponibili; UC-P02_Registra_prenotazione_singola; UC-P03_Registra_serie_settimanale,cercaAuleDisponibili; cercaAuleDisponibiliSerie; registraSingola; registraSerie,"Ricerca con 20 minuti; registrazione rifiutata; serie occupata una data; 29/30/31 min, conflitto aula o docente, contiguità; 1/2 occorrenze, termine incluso, conflitto ultima data = zero salvataggi"

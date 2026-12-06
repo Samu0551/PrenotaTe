@@ -1,0 +1,22 @@
+ID,Titolo,Area,Requisiti,Diagramma PDF
+UC-D01,Registra docente,Docenti,FI-D01,Docenti/UC-D01*.pdf
+UC-D02,Modifica docente,Docenti,FI-D02,Docenti/UC-D02*.pdf
+UC-D03,Elimina docente (logicamente),Docenti,FI-D03,Docenti/UC-D03*.pdf
+UC-D04,Visualizza docenti attivi,Docenti,FI-D04,Docenti/UC-D04*.pdf
+UC-D05,Ricerca docenti,Docenti,FI-D05--FI-D07,Docenti/UC-D05*.pdf
+UC-D06,Riattiva docente,Docenti,FI-D08,Docenti/UC-D06*.pdf
+UC-A01,Registra aula,Aule,FI-A01,Aule/UC-A01*.pdf
+UC-A02,Modifica aula,Aule,FI-A02,Aule/UC-A02*.pdf
+UC-A03,Elimina aula (logicamente),Aule,FI-A03,Aule/UC-A03*.pdf
+UC-A04,Visualizza aule attive,Aule,FI-A07,Aule/UC-A04*.pdf
+UC-A05,Ricerca aule,Aule,FI-A04--FI-A06,Aule/UC-A05*.pdf
+UC-A06,Riattiva aula,Aule,FI-A08,Aule/UC-A06*.pdf
+UC-P01,Ricerca aule disponibili,Prenotazioni,"FI-P01, FI-P11",Prenotazioni/UC-P01*.pdf
+UC-P02,Registra prenotazione singola,Prenotazioni,"FI-P02, FI-P09--FI-P11",Prenotazioni/UC-P02*.pdf
+UC-P03,Registra serie settimanale,Prenotazioni,"FI-P03, FI-P09--FI-P11",Prenotazioni/UC-P03*.pdf
+UC-P04,Visualizza e filtra prenotazioni,Prenotazioni,FI-P04--FI-P06,Prenotazioni/UC-P04*.pdf
+UC-P05,Cancella singola prenotazione,Prenotazioni,FI-P07,Prenotazioni/UC-P05*.pdf
+UC-P06,Cancella occorrenze successive della serie,Prenotazioni,FI-P08,Prenotazioni/UC-P06*.pdf
+TEC-01,"Avvio, lock e caricamento",Tecnici,"RNF-02, RNF-05",Tecnici/TEC-01*.pdf
+TEC-02,Modifica atomica e commit JSON,Tecnici,RNF-04,Tecnici/TEC-02*.pdf
+TEC-03,Navigazione JavaFX e aggiornamento,Tecnici,"IU-01, IU-03, IU-04",Tecnici/TEC-03*.pdf

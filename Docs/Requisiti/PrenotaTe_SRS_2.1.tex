@@ -1,0 +1,455 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[italian]{babel}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{DejaVu Sans Mono}
+\usepackage[a4paper,top=25mm,bottom=24mm,left=25mm,right=24mm,headheight=23pt]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{Immagini/PNG/}}
+\usepackage{longtable,booktabs,array,ragged2e,colortbl}
+\usepackage{fancyhdr,titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{needspace}
+\definecolor{navy}{HTML}{153048}
+\definecolor{teal}{HTML}{177C82}
+\definecolor{graytext}{HTML}{53616A}
+\definecolor{rulegray}{HTML}{D7E1E6}
+\definecolor{pale}{HTML}{EDF4F5}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,pdfauthor={Gruppo PrenotaTe},pdftitle={PrenotaTe}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.23}
+\setlist{noitemsep,topsep=3pt,leftmargin=1.5em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy}}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{19pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{graytext} PRENOTATE}
+\fancyhead[R]{\sffamily\small\color{graytext} SPECIFICA SOFTWARE}
+\fancyfoot[L]{\sffamily\footnotesize\color{graytext} Versione 2.1 \quad|\quad 4 dicembre 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{graytext} \thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\usepackage{tabularx}
+\newcommand{\coverpage}[2]{%
+\begin{titlepage}\thispagestyle{empty}
+\vspace*{27mm}
+{\sffamily\color{teal}\bfseries\large SPECIFICA DI PRODOTTO  /  PRENOTATE}\par
+\vspace{5mm}{\color{rulegray}\rule{\linewidth}{1pt}}\par
+\vspace{34mm}
+{\sffamily\bfseries\fontsize{38}{42}\selectfont\color{navy} PrenotaTe}\par
+\vspace{8mm}
+{\sffamily\fontsize{22}{29}\selectfont\color{graytext} #1}\par
+\vspace{13mm}
+{\color{teal}\rule{40mm}{2pt}}\par
+\vfill
+{\sffamily\large Versione 2.1}\par
+{\sffamily\color{graytext} 4 dicembre 2026}\par
+\vspace{15mm}
+{\sffamily\footnotesize\color{graytext} #2}\par
+\end{titlepage}
+}
+
+\begin{document}
+\coverpage{Specifica dei requisiti software}{Documentazione di prodotto}
+\tableofcontents
+\clearpage
+\section{Descrizione del sistema}
+PrenotaTe è un programma per gestire le aule e le prenotazioni universitarie. Il Segretario della segreteria è l'unico utilizzatore della GUI e registra le prenotazioni per conto dei docenti.\par
+Il sistema gestisce i dati di docenti, aule e prenotazioni. Ogni docente è identificato dall'email istituzionale univoca e non accede direttamente al programma. I docenti e le aule eliminati dall'anagrafica operativa restano conservati come non attivi per mantenere l'integrità delle prenotazioni storiche e possono essere riattivati tramite identificativo esatto. I dati sono salvati su file.\par
+\smallskip
+{\small\noindent\textbf{Guida alla lettura dei codici.} \textbf{BF} identifica un processo operativo, \textbf{FI} un requisito funzionale, \textbf{RC} una regola comune, \textbf{ED} un'esigenza di dati, \textbf{IU} un requisito di interfaccia utente, \textbf{V} un vincolo, \textbf{RNF} un requisito non funzionale e \textbf{UC} un caso d\textquotesingle uso. Le lettere \textbf{D}, \textbf{A} e \textbf{P} indicano rispettivamente docenti, aule e prenotazioni; le cifre identificano la singola voce. Ad esempio, \textbf{FI-D03} è il terzo requisito funzionale dei docenti e \textbf{UC-A06} è il sesto caso d\textquotesingle uso delle aule.}
+\par\medskip
+\section{Business Flow (BF)}
+I processi principali riguardano la gestione dei docenti, delle aule e delle prenotazioni. Le operazioni osservabili sono specificate nei requisiti funzionali e nei casi d'uso.\par
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.0930\linewidth}>{\RaggedRight\arraybackslash}p{0.1488\linewidth}>{\RaggedRight\arraybackslash}p{0.4092\linewidth}>{\RaggedRight\arraybackslash}p{0.1395\linewidth}>{\RaggedRight\arraybackslash}p{0.1395\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Area & \sffamily\bfseries Descrizione sintetica & \sffamily\bfseries FI collegate & \sffamily\bfseries UC \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Area & \sffamily\bfseries Descrizione sintetica & \sffamily\bfseries FI collegate & \sffamily\bfseries UC \\
+\midrule
+\endhead
+BF-01 & Gestione docenti & Evento iniziale: il Segretario deve registrare o gestire un docente. Attraverso l'elenco o la ricerca dei docenti attivi può registrare, modificare o richiedere la cancellazione. Il sistema verifica l'unicità globale dell'email e impedisce l'eliminazione logica se esistono prenotazioni non terminate. Il Segretario può inoltre riattivare un docente non attivo tramite email. Risultato: dati aggiornati o operazione rifiutata con segnalazione. & FI-D01--FI-D08 & UC-D01--UC-D06 \\
+\addlinespace[2pt]
+BF-02 & Gestione aule & Evento iniziale: il Segretario deve registrare o gestire un'aula. Consulta l'elenco o effettua una ricerca, poi registra, modifica oppure richiede la cancellazione. Il sistema verifica l'unicità globale del codice e impedisce l'eliminazione logica se ci sono prenotazioni non terminate; conserva lo storico. Le aule non attive possono essere riattivate tramite codice esatto previa conferma. Risultato: dati aggiornati o richiesta motivatamente rifiutata. & FI-A01--FI-A08 & UC-A01--UC-A06 \\
+\addlinespace[2pt]
+BF-03 & Gestione prenotazioni & Evento iniziale: il Segretario deve prenotare o gestire un'aula per un docente. Può cercare preventivamente aule disponibili (passaggio facoltativo), quindi specifica aula, docente, attività e intervallo, scegliendo la prenotazione singola o settimanale. Durante la registrazione il sistema verifica obbligatoriamente i conflitti di aula e docente e rifiuta l'intera serie se almeno un'occorrenza è in conflitto. Può consultare le prenotazioni non ancora terminate, filtrare e cancellare nel rispetto dei limiti temporali. Risultato: operazione completata o rifiutata senza alterare dati già salvati. & FI-P01--FI-P11 & UC-P01--UC-P06 \\
+\bottomrule
+\end{longtable}
+}
+\section{Requisiti funzionali (FI)}
+Le funzionalità descritte sono vincolanti per la versione 2.1 del prodotto. Ogni requisito è identificato da un codice FI.\par
+\subsection{Gestione docenti (FI-D)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.0977\linewidth}>{\RaggedRight\arraybackslash}p{0.5906\linewidth}>{\RaggedRight\arraybackslash}p{0.1116\linewidth}>{\RaggedRight\arraybackslash}p{0.1302\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endhead
+FI-D01 & Il sistema deve permettere al Segretario di registrare un docente attivo con nome, cognome ed email istituzionale univoca nell'intero archivio, compresi i docenti non attivi. Tutti i campi sono obbligatori; l'email deve avere sintassi valida e non essere già utilizzata. In caso contrario, l'operazione è rifiutata senza modifiche. La verifica della reale appartenenza istituzionale è responsabilità del Segretario. & MUST HAVE & UC-D01 \\
+\addlinespace[2pt]
+FI-D02 & Il sistema deve consentire al Segretario di modificare i dati di un docente attivo secondo i seguenti vincoli. Se non esistono prenotazioni associate, nome, cognome ed email possono essere modificati. Se esistono soltanto prenotazioni terminate, nome e cognome possono essere modificati, mentre l'email deve restare invariata. Se esiste almeno una prenotazione in corso o futura, nessun campo può essere modificato. Una prenotazione è terminata quando la data e ora di fine è minore o uguale all'istante della richiesta. Tutti i campi restano obbligatori; l'email deve avere sintassi valida ed essere univoca nell'intero archivio, compresi i docenti non attivi. Una richiesta che viola i vincoli è rifiutata senza modifiche; le prenotazioni associate mantengono dati, intervalli e riferimenti invariati. & MUST HAVE & UC-D02 \\
+\addlinespace[2pt]
+FI-D03 & Il sistema deve permettere di eliminare un docente attivo dall'anagrafica operativa soltanto se non esistono prenotazioni a lui associate con data e ora di fine successiva all'istante della richiesta. L'eliminazione è logica: il docente diventa non attivo e non compare più in elenchi e ricerche ordinarie, ma rimane memorizzato con le associazioni storiche e la sua email resta riservata. In presenza di prenotazioni non terminate, l'operazione viene rifiutata senza modifiche. & MUST HAVE & UC-D03 \\
+\addlinespace[2pt]
+FI-D04 & Il sistema deve visualizzare soltanto i docenti attivi, ordinati alfabeticamente per cognome e poi per nome. Le correzioni a nome e cognome si riflettono nell'elenco. & MUST HAVE & UC-D04 \\
+\addlinespace[2pt]
+FI-D05 & Il sistema deve cercare i docenti attivi tramite corrispondenza esatta dell'email, senza distinguere maiuscole e minuscole. & MUST HAVE & UC-D05 \\
+\addlinespace[2pt]
+FI-D06 & Il sistema deve cercare i docenti attivi tramite corrispondenza parziale del nome, senza distinguere maiuscole e minuscole. & MUST HAVE & UC-D05 \\
+\addlinespace[2pt]
+FI-D07 & Il sistema deve cercare i docenti attivi tramite corrispondenza parziale del cognome, senza distinguere maiuscole e minuscole. & MUST HAVE & UC-D05 \\
+\addlinespace[2pt]
+FI-D08 & Il sistema deve consentire al Segretario di individuare un docente non attivo tramite la sua email istituzionale esatta e di riattivarlo previa conferma. La riattivazione ripristina la presenza del medesimo docente nell'anagrafica operativa, senza duplicare il record, cambiare l'email o alterare le prenotazioni storiche. Se l'email non esiste o il docente è già attivo, la richiesta è rifiutata senza modifiche. & MUST HAVE & UC-D06 \\
+\bottomrule
+\end{longtable}
+}
+\subsection{Gestione aule (FI-A)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.0977\linewidth}>{\RaggedRight\arraybackslash}p{0.5906\linewidth}>{\RaggedRight\arraybackslash}p{0.1116\linewidth}>{\RaggedRight\arraybackslash}p{0.1302\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endhead
+FI-A01 & Il sistema deve registrare un'aula attiva con codice identificativo univoco nell'intero archivio, incluse le aule non attive, nome, edificio, piano e capienza intera strettamente positiva. Tutti i campi sono obbligatori. In caso di codice duplicato, campo mancante o capienza non valida, rifiuta la registrazione senza modifiche. & MUST HAVE & UC-A01 \\
+\addlinespace[2pt]
+FI-A02 & Il sistema deve consentire al Segretario di modificare i dati di un'aula attiva con i seguenti vincoli. Se non esistono prenotazioni associate, di qualsiasi periodo, possono essere modificati codice, nome, edificio, piano e capienza. Se esistono solo prenotazioni terminate, possono essere modificati esclusivamente nome, edificio e piano, mentre codice e capienza devono rimanere invariati. Se esiste almeno una prenotazione in corso o futura, nessun campo può essere modificato. Una prenotazione è terminata quando la data e ora di fine è minore o uguale all'istante della richiesta. Tutti i campi sono obbligatori; il codice è univoco nell'intero archivio, comprese le aule non attive, e la capienza deve essere un intero strettamente positivo. Una richiesta non valida è rifiutata senza modifiche; le prenotazioni associate rimangono invariate. & MUST HAVE & UC-A02 \\
+\addlinespace[2pt]
+FI-A03 & Il sistema deve permettere di eliminare logicamente un'aula attiva soltanto se non esistono prenotazioni associate con data e ora di fine successiva all'istante della richiesta. L'aula diventa non attiva e non compare in elenchi, ricerche ordinarie e disponibilità; resta conservata con le prenotazioni storiche e il codice rimane riservato. Se esistono prenotazioni non terminate, l'operazione è rifiutata senza modifiche. & MUST HAVE & UC-A03 \\
+\addlinespace[2pt]
+FI-A04 & Il sistema deve cercare le aule attive tramite corrispondenza parziale del nome, senza distinguere maiuscole e minuscole. & MUST HAVE & UC-A05 \\
+\addlinespace[2pt]
+FI-A05 & Il sistema deve cercare le aule attive tramite corrispondenza esatta del codice identificativo, senza distinguere maiuscole e minuscole. & MUST HAVE & UC-A05 \\
+\addlinespace[2pt]
+FI-A06 & Il sistema deve cercare le aule attive con capienza maggiore o uguale a una capienza minima indicata; la soglia è inclusiva e non negativa; zero non restringe i risultati. & MUST HAVE & UC-A05 \\
+\addlinespace[2pt]
+FI-A07 & Il sistema deve consentire al Segretario di visualizzare l'elenco completo delle aule attive registrate; quelle non attive sono escluse dalla consultazione ordinaria. & MUST HAVE & UC-A04 \\
+\addlinespace[2pt]
+FI-A08 & Il sistema deve consentire al Segretario di individuare un'aula non attiva tramite il codice identificativo esatto, senza distinzione di maiuscole e minuscole, e di riattivarla previa conferma. La riattivazione ripristina lo stesso record senza cambiarne il codice o le prenotazioni storiche. Codice inesistente, aula già attiva, annullamento o errore di salvataggio non devono apportare modifiche. & MUST HAVE & UC-A06 \\
+\bottomrule
+\end{longtable}
+}
+\subsection{Gestione prenotazioni (FI-P)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.0977\linewidth}>{\RaggedRight\arraybackslash}p{0.5906\linewidth}>{\RaggedRight\arraybackslash}p{0.1116\linewidth}>{\RaggedRight\arraybackslash}p{0.1302\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Priorità & \sffamily\bfseries Casi d'uso \\
+\midrule
+\endhead
+FI-P01 & Il sistema deve cercare le aule attive libere per una data e un intervallo orario obbligatori, con fine successiva all'inizio nella stessa giornata. Il vincolo dei 30 minuti vale per la registrazione, non per la ricerca. Può applicare una capienza minima facoltativa non negativa (zero equivale a nessuna restrizione). Per una serie settimanale (almeno due occorrenze) mostra solo aule attive libere in tutte le occorrenze. Considera soltanto le occupazioni delle aule, non gli impegni del docente. I risultati sono ordinati per capienza crescente. & MUST HAVE & UC-P01 \\
+\addlinespace[2pt]
+FI-P02 & Il sistema deve registrare una prenotazione singola con aula e docente responsabile entrambi attivi, tipo e denominazione attività, data e ora di inizio e fine; tutti i dati sono obbligatori. L'intervallo ha durata strettamente positiva, si svolge nello stesso giorno e inizia almeno 30 minuti dopo la richiesta. La richiesta non valida è rifiutata senza registrazione. & MUST HAVE & UC-P02 \\
+\addlinespace[2pt]
+FI-P03 & Il sistema deve registrare una serie settimanale per un docente responsabile attivo e un'aula attiva con i dati della prenotazione, ricorrenza ogni 7 giorni e data di termine inclusiva. Sono richieste almeno due occorrenze e almeno 30 minuti di anticipo sulla prima. Non è imposto un limite massimo di durata. Tutti i dati sono obbligatori e ogni intervallo ha durata positiva nella stessa giornata. Se un'occorrenza viola i vincoli o presenta conflitti, l'intera serie è rifiutata senza salvare alcuna occorrenza. & MUST HAVE & UC-P03 \\
+\addlinespace[2pt]
+FI-P04 & Il sistema deve mostrare le prenotazioni che non hanno ancora raggiunto la data e ora di fine, in ordine cronologico crescente per inizio. Le prenotazioni terminate restano salvate ma non sono consultabili tramite GUI. & MUST HAVE & UC-P04 \\
+\addlinespace[2pt]
+FI-P05 & Il sistema deve consentire di filtrare le prenotazioni visibili per aula. & MUST HAVE & UC-P04 \\
+\addlinespace[2pt]
+FI-P06 & Il sistema deve consentire di filtrare le prenotazioni visibili per docente responsabile. Se sono applicati più filtri, tutti devono essere soddisfatti. & MUST HAVE & UC-P04 \\
+\addlinespace[2pt]
+FI-P07 & Il sistema deve consentire la cancellazione di una prenotazione singola o di una singola occorrenza ricorrente soltanto se mancano almeno 30 minuti all'inizio. La cancellazione di un'occorrenza non modifica le altre. Una richiesta tardiva è rifiutata senza modifiche. & MUST HAVE & UC-P05 \\
+\addlinespace[2pt]
+FI-P08 & Il sistema deve consentire al Segretario di richiedere la cancellazione delle occorrenze di una serie dalla selezionata (inclusa) in poi. Deve cancellare soltanto le occorrenze per cui mancano almeno 30 minuti all'inizio; le altre rimangono registrate. Deve segnalare quali occorrenze non sono state cancellate. & MUST HAVE & UC-P06 \\
+\addlinespace[2pt]
+FI-P09 & Il sistema deve rifiutare una nuova prenotazione che si sovrapponga a una prenotazione esistente per la stessa aula, segnalando il conflitto e mantenendo invariata la prenotazione esistente. La duplicazione è trattata come normale conflitto. & MUST HAVE & UC-P02, UC-P03 \\
+\addlinespace[2pt]
+FI-P10 & Il sistema deve rifiutare una nuova prenotazione che si sovrapponga a una prenotazione esistente per lo stesso docente, anche in aule diverse, segnalando il conflitto e mantenendo invariati i dati precedenti. & MUST HAVE & UC-P02, UC-P03 \\
+\addlinespace[2pt]
+FI-P11 & Due intervalli sono in conflitto solo quando si sovrappongono per durata positiva. Una prenotazione che inizia esattamente alla fine di un'altra non è in conflitto. & MUST HAVE & UC-P02, UC-P03 \\
+\bottomrule
+\end{longtable}
+}
+\subsection{Regole comuni di ricerca e gestione (RC)}
+RC-01 --- Quando vengono compilati più criteri di ricerca, il sistema applica congiuntamente tutte le condizioni (AND). Un criterio omesso non restringe i risultati.\par
+RC-02 --- Nelle ricerche di docenti o aule, l'assenza di criteri restituisce l'elenco completo della categoria. La ricerca di disponibilità richiede comunque data e intervallo orario.\par
+RC-03 --- Se una ricerca non produce risultati, il sistema mostra un messaggio esplicito e conserva i filtri indicati per consentirne la modifica.\par
+RC-04 --- Non è prevista la modifica diretta di una prenotazione già registrata. Le correzioni avvengono mediante cancellazione e nuova registrazione come operazioni indipendenti, soggette ai rispettivi vincoli.\par
+RC-05 --- La ricerca preventiva di un'aula disponibile è facoltativa e non applica il preavviso minimo di 30 minuti; le verifiche dei conflitti di aula e di docente durante ogni registrazione sono obbligatorie.\par
+RC-06 --- Le prenotazioni terminate restano conservate ma non sono consultabili tramite GUI. Restano prenotazioni associate ai fini dei vincoli di modifica: la presenza di sole prenotazioni terminate consente di modificare nome e cognome del docente, non l'email, e nome, edificio e piano dell'aula, non codice o capienza. Se esiste almeno una prenotazione in corso o futura, non è consentita alcuna modifica dei dati del docente o dell'aula. In assenza di qualsiasi prenotazione associata, tutti i dati anagrafici possono essere modificati rispettando validità e unicità degli identificativi. Le prenotazioni terminate non impediscono l'eliminazione logica di un docente o di un'aula. Le prenotazioni storiche mantengono riferimenti e intervalli invariati; eventuali dati descrittivi aggiornati sono quelli attuali delle entità, senza versioni storiche degli attributi.\par
+\section{Esigenze di dati (ED)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.1395\linewidth}>{\RaggedRight\arraybackslash}p{0.4929\linewidth}>{\RaggedRight\arraybackslash}p{0.1860\linewidth}>{\RaggedRight\arraybackslash}p{0.1116\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries ID & \sffamily\bfseries Descrizione & \sffamily\bfseries FI collegate & \sffamily\bfseries Priorità \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries ID & \sffamily\bfseries Descrizione & \sffamily\bfseries FI collegate & \sffamily\bfseries Priorità \\
+\midrule
+\endhead
+ED-D.1 & Docente: email istituzionale univoca nell'intero archivio (identificativo del docente). & FI-D01, FI-D02, FI-D05, FI-D08, FI-P02 & MUST HAVE \\
+\addlinespace[2pt]
+ED-D.2 & Docente: nome e cognome. & FI-D01, FI-D02, FI-D04, FI-D06, FI-D07 & MUST HAVE \\
+\addlinespace[2pt]
+ED-D.3 & Docente: stato attivo/non attivo, conservato anche dopo il riavvio. & FI-D01, FI-D03, FI-D04, FI-D08 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.1 & Aula: codice univoco. & FI-A01, FI-A02, FI-A05 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.2 & Aula: nome. & FI-A01, FI-A02, FI-A04 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.3 & Aula: edificio. & FI-A01, FI-A02 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.4 & Aula: piano. & FI-A01, FI-A02 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.5 & Aula: capienza. & FI-A01, FI-A02, FI-A06 & MUST HAVE \\
+\addlinespace[2pt]
+ED-A.6 & Aula: stato attiva/non attiva, persistente; codice riservato anche dopo eliminazione logica. & FI-A01, FI-A03, FI-A07, FI-A08, FI-P01 & MUST HAVE \\
+\addlinespace[2pt]
+ED-P.1 & Prenotazione: aula e docente responsabile. & FI-P02, FI-P03, FI-P09, FI-P10 & MUST HAVE \\
+\addlinespace[2pt]
+ED-P.2 & Prenotazione: tipo e denominazione attività. & FI-P02, FI-P03 & MUST HAVE \\
+\addlinespace[2pt]
+ED-P.3 & Prenotazione: data e ora inizio e fine. & FI-P01, FI-P02, FI-P03, FI-P04 & MUST HAVE \\
+\addlinespace[2pt]
+ED-P.4 & Serie: ricorrenza settimanale e data termine. & FI-P03, FI-P08 & MUST HAVE \\
+\addlinespace[2pt]
+ED-P.5 & Occorrenze collegate alla stessa serie. & FI-P03, FI-P08 & MUST HAVE (derivato) \\
+\bottomrule
+\end{longtable}
+}
+\section{Interfaccia utente e vincoli (IU, V)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.1860\linewidth}>{\RaggedRight\arraybackslash}p{0.7440\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione \\
+\midrule
+\endhead
+IU-01 & Il Segretario deve poter utilizzare le operazioni del sistema tramite una interfaccia grafica. \\
+\addlinespace[2pt]
+IU-02 & La GUI deve permettere di inserire e consultare dati di aule, docenti e prenotazioni. \\
+\addlinespace[2pt]
+IU-03 & La GUI mostra messaggi espliciti per operazioni non riuscite, conflitti e ricerche senza risultati; mantiene i filtri delle ricerche senza esito. \\
+\addlinespace[2pt]
+V-01 & I dati del programma devono essere salvati su file. \\
+\addlinespace[2pt]
+V-02 & Il progetto è compilabile con Maven. \\
+\addlinespace[2pt]
+IU-04 & La GUI indica i campi obbligatori mancanti o non validi, segnala il successo o il rifiuto delle operazioni e, per la cancellazione di serie, indica le occorrenze mantenute. \\
+\addlinespace[2pt]
+IU-05 & La GUI deve consentire di riattivare un docente non attivo tramite ricerca dedicata per email esatta e conferma esplicita, senza includere i docenti non attivi negli elenchi ordinari. \\
+\addlinespace[2pt]
+IU-06 & La GUI deve consentire di riattivare un'aula non attiva tramite ricerca dedicata per codice esatto e conferma esplicita, senza includere le aule non attive negli elenchi ordinari. \\
+\bottomrule
+\end{longtable}
+}
+\section{Requisiti non funzionali (RNF)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.1488\linewidth}>{\RaggedRight\arraybackslash}p{0.5487\linewidth}>{\RaggedRight\arraybackslash}p{0.2325\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Verifica \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries Codice & \sffamily\bfseries Descrizione & \sffamily\bfseries Verifica \\
+\midrule
+\endhead
+RNF-01 & Il programma non deve chiudersi quando viene inserito un dato non valido. & Provare input non validi, il programma resta aperto. \\
+\addlinespace[2pt]
+RNF-02 & I dati già salvati devono essere disponibili dopo chiusura e riavvio. & Salvare, chiudere, riaprire e confrontare i dati. \\
+\addlinespace[2pt]
+RNF-03 & L'applicazione deve poter essere eseguita su Windows e Linux con l'ambiente Java concordato. & Eseguire su entrambi i sistemi. \\
+\addlinespace[2pt]
+RNF-04 & Un'operazione che modifica dati persistenti deve risultare interamente salvata oppure non applicata, anche a seguito di interruzione durante il salvataggio, preservando i dati precedenti. & Interrompere un salvataggio e verificare al riavvio che non esistano modifiche parziali; includere una serie ricorrente. \\
+\addlinespace[2pt]
+RNF-05 & Se un archivio esistente non è leggibile, il sistema deve segnalarlo e bloccare le operazioni dipendenti. Al primo avvio effettivo deve inizializzare automaticamente archivi vuoti. & Distinguere installazione nuova da archivio illeggibile; verificare blocco e inizializzazione. \\
+\bottomrule
+\end{longtable}
+}
+\section{Casi d'uso (UC)}
+L'attore del sistema è il Segretario. Le descrizioni estese dei 18 casi d'uso, dei flussi principali, delle alternative e delle postcondizioni sono contenute nel documento ``Descrizione dei casi d'uso''.\par
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.1581\linewidth}>{\RaggedRight\arraybackslash}p{0.3069\linewidth}>{\RaggedRight\arraybackslash}p{0.4650\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries UC & \sffamily\bfseries Nome & \sffamily\bfseries FI collegate \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries UC & \sffamily\bfseries Nome & \sffamily\bfseries FI collegate \\
+\midrule
+\endhead
+UC-D01 & Registrazione docente & FI-D01 \\
+\addlinespace[2pt]
+UC-D02 & Modifica docente & FI-D02 \\
+\addlinespace[2pt]
+UC-D03 & Elimina docente & FI-D03 \\
+\addlinespace[2pt]
+UC-D04 & Visualizza docenti & FI-D04 \\
+\addlinespace[2pt]
+UC-D05 & Ricerca docente & FI-D05, FI-D06, FI-D07 \\
+\addlinespace[2pt]
+UC-D06 & Riattiva docente & FI-D08 \\
+\addlinespace[2pt]
+UC-A01 & Registrazione aula & FI-A01 \\
+\addlinespace[2pt]
+UC-A02 & Modifica aula & FI-A02 \\
+\addlinespace[2pt]
+UC-A03 & Elimina aula & FI-A03 \\
+\addlinespace[2pt]
+UC-A04 & Visualizza aule & FI-A07 \\
+\addlinespace[2pt]
+UC-A05 & Ricerca aule & FI-A04, FI-A05, FI-A06 \\
+\addlinespace[2pt]
+UC-A06 & Riattiva aula & FI-A08 \\
+\addlinespace[2pt]
+UC-P01 & Ricerca aule disponibili & FI-P01 \\
+\addlinespace[2pt]
+UC-P02 & Inserimento prenotazione singola & FI-P02, FI-P09, FI-P10 \\
+\addlinespace[2pt]
+UC-P03 & Inserimento prenotazione ricorrente & FI-P03, FI-P09, FI-P10 \\
+\addlinespace[2pt]
+UC-P04 & Visualizza e filtra prenotazioni & FI-P04, FI-P05, FI-P06 \\
+\addlinespace[2pt]
+UC-P05 & Cancella prenotazione & FI-P07 \\
+\addlinespace[2pt]
+UC-P06 & Cancella prenotazioni future della serie & FI-P08 \\
+\bottomrule
+\end{longtable}
+}
+\section{Matrice di tracciabilità (FI, BF, UC)}
+La matrice collega ciascuna funzionalità al processo di riferimento, al caso d'uso e a uno scenario di verifica. I test automatizzati saranno identificati nella documentazione di testing.\par
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.0977\linewidth}>{\RaggedRight\arraybackslash}p{0.0930\linewidth}>{\RaggedRight\arraybackslash}p{0.1302\linewidth}>{\RaggedRight\arraybackslash}p{0.5998\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries FI & \sffamily\bfseries BF & \sffamily\bfseries UC & \sffamily\bfseries Scenario di verifica \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries FI & \sffamily\bfseries BF & \sffamily\bfseries UC & \sffamily\bfseries Scenario di verifica \\
+\midrule
+\endhead
+FI-D01 & BF-01 & UC-D01 & Registrare un docente attivo; tentare la stessa email con un record attivo oppure non attivo: entrambi i duplicati vengono rifiutati. \\
+\addlinespace[2pt]
+FI-D02 & BF-01 & UC-D02 & Senza prenotazioni: nome, cognome ed email validi modificabili. Con sole prenotazioni terminate: nome e cognome modificabili, email bloccata. Con prenotazione in corso o futura: qualunque modifica rifiutata. Alla fine esatta dell'ultima prenotazione, solo nome e cognome diventano modificabili. \\
+\addlinespace[2pt]
+FI-D03 & BF-01 & UC-D03 & Docente con sola prenotazione terminata: eliminazione logica consentita, riferimento storico conservato. Con prenotazione in corso o futura: rifiuto senza modifiche. \\
+\addlinespace[2pt]
+FI-D04 & BF-01 & UC-D04 & Modificare cognome di docente e verificare il nuovo ordine cognome/nome. \\
+\addlinespace[2pt]
+FI-D05 & BF-01 & UC-D05 & Cercare email completa con diversa capitalizzazione: un risultato; email parziale: nessun risultato. \\
+\addlinespace[2pt]
+FI-D06 & BF-01 & UC-D05 & Cercare ``mar'' e ottenere Mario e Maria; combinarlo con il filtro cognome (AND). \\
+\addlinespace[2pt]
+FI-D07 & BF-01 & UC-D05 & Cercare ``Ross'' e ottenere i docenti attivi Rossi e Rossini; nessun filtro mostra solo docenti attivi. \\
+\addlinespace[2pt]
+FI-D08 & BF-01 & UC-D06 & Eliminare logicamente un docente senza prenotazioni non terminate, riattivarlo tramite email esatta e verificare che sia lo stesso record; registrare di nuovo la stessa email deve invece essere rifiutato. \\
+\addlinespace[2pt]
+FI-A01 & BF-02 & UC-A01 & Inserire capienza 0, negativa, decimale, campo mancante e codice duplicato: rifiutati. \\
+\addlinespace[2pt]
+FI-A02 & BF-02 & UC-A02 & Senza prenotazioni: modifica di tutti i campi consentita. Con sola prenotazione terminata: nome, edificio e piano modificabili; codice e capienza bloccati. Con prenotazione in corso o futura: qualsiasi modifica rifiutata. Alla fine esatta dell'ultima prenotazione, consentite solo le modifiche descrittive. \\
+\addlinespace[2pt]
+FI-A03 & BF-02 & UC-A03 & Aula con sola prenotazione terminata: eliminazione logica consentita, storico conservato; con prenotazione in corso o futura: rifiuto. \\
+\addlinespace[2pt]
+FI-A04 & BF-02 & UC-A05 & Ricercare nome parziale ``Infor'' e ottenere tutte le aule corrispondenti. \\
+\addlinespace[2pt]
+FI-A05 & BF-02 & UC-A05 & Ricercare codice A101 per intero (anche minuscolo): trovata; A10: non trovata. \\
+\addlinespace[2pt]
+FI-A06 & BF-02 & UC-A05 & Con soglia 50 includere capienza 50 ed escludere 49; nome e soglia combinati con AND. \\
+\addlinespace[2pt]
+FI-A07 & BF-02 & UC-A04 & Elenco senza filtri mostra solo aule attive; le eliminate logicamente non compaiono. \\
+\addlinespace[2pt]
+FI-A08 & BF-02 & UC-A06 & Eliminare un'aula con sole prenotazioni terminate, cercarla per codice esatto e riattivarla: stesso record e storico, senza duplicati. \\
+\addlinespace[2pt]
+FI-P01 & BF-03 & UC-P01 & Ricerca per 10:00--12:00: fine prima dell'inizio rifiutata; con capienza 50 include 50; serie con una settimana occupata esclude l'aula; risultati per capienza crescente. Alle 10:40 una ricerca dalle 11:00 è ammessa, ma la registrazione è rifiutata. \\
+\addlinespace[2pt]
+FI-P02 & BF-03 & UC-P02 & Alle 09:30 prenotazione per le 10:00 consentita; alle 09:31 rifiutata. Durata positiva di un minuto valida; zero minuti rifiutata. \\
+\addlinespace[2pt]
+FI-P03 & BF-03 & UC-P03 & Serie con 1 occorrenza rifiutata; con 2 accettata. Ultima data inclusa; un conflitto nella terza occorrenza fa rifiutare tutta la serie. \\
+\addlinespace[2pt]
+FI-P04 & BF-03 & UC-P04 & Alle 11:00 una prenotazione 10:00--12:00 visibile; dalle 12:00 non visibile ma conservata. \\
+\addlinespace[2pt]
+FI-P05 & BF-03 & UC-P04 & Filtrare per aula e verificare soltanto prenotazioni non terminate di quell'aula. \\
+\addlinespace[2pt]
+FI-P06 & BF-03 & UC-P04 & Filtrare per docente e aula insieme: solo prenotazioni che soddisfano entrambi. \\
+\addlinespace[2pt]
+FI-P07 & BF-03 & UC-P05 & Inizio alle 10:00: cancellazione 09:30 consentita, 09:31 rifiutata; cancellazione di una occorrenza non modifica le altre. \\
+\addlinespace[2pt]
+FI-P08 & BF-03 & UC-P06 & Alle 09:45 selezionare occorrenza odierna 10:00: mantiene questa, cancella le successive prenotabili e segnala cancellazione parziale. \\
+\addlinespace[2pt]
+FI-P09 & BF-03 & UC-P02, UC-P03 & Duplicare una prenotazione: messaggio ordinario di conflitto; originale invariata. \\
+\addlinespace[2pt]
+FI-P10 & BF-03 & UC-P02, UC-P03 & Docente occupato in altra aula nello stesso orario: rifiuto anche se aula richiesta libera. \\
+\addlinespace[2pt]
+FI-P11 & BF-03 & UC-P02, UC-P03 & Aula occupata 10--12: consentire 12--13, rifiutare 11:59--13. \\
+\bottomrule
+\end{longtable}
+}
+\subsection{Dipendenze tra requisiti (FI, ED)}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.1860\linewidth}>{\RaggedRight\arraybackslash}p{0.7440\linewidth}@{}}
+\toprule
+
+\sffamily\bfseries FI & \sffamily\bfseries Requisiti correlati \\
+\midrule
+\endfirsthead
+\toprule
+\sffamily\bfseries FI & \sffamily\bfseries Requisiti correlati \\
+\midrule
+\endhead
+FI-D01, FI-D02, FI-D05, FI-D08 & ED-D.1 (email globalmente univoca), ED-D.3 (stato del docente) \\
+\addlinespace[2pt]
+FI-D03, FI-D04, FI-D08 & ED-D.3 (stato attivo/non attivo), FI-P04 (fine delle prenotazioni) \\
+\addlinespace[2pt]
+FI-A01, FI-A02, FI-A05, FI-A08 & ED-A.1 (unicità codice aula), ED-A.6 (stato aula) \\
+\addlinespace[2pt]
+FI-A03, FI-A04, FI-A07, FI-A08, FI-P01--FI-P03 & ED-A.6 (stato aula), FI-P04 (fine delle prenotazioni) \\
+\addlinespace[2pt]
+FI-A06 & ED-A.5 (capienza) \\
+\addlinespace[2pt]
+FI-P02 & FI-P09, FI-P10, FI-P11; ED-P.1, ED-P.2, ED-P.3 \\
+\addlinespace[2pt]
+FI-P03 & FI-P09, FI-P10, FI-P11; ED-P.4, ED-P.5 \\
+\addlinespace[2pt]
+FI-P09 & FI-P02, FI-P03, FI-P11 \\
+\addlinespace[2pt]
+FI-P10 & FI-P02, FI-P03, FI-P11 \\
+\addlinespace[2pt]
+FI-P11 & FI-P09, FI-P10 \\
+\bottomrule
+\end{longtable}
+}
+\section{Diagrammi dei casi d'uso (UC)}
+I tre diagrammi rappresentano lo stesso unico attore, il Segretario, nelle tre aree funzionali del sistema.
+\subsection{Gestione docenti (UC-D)}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_docenti.png}\end{center}
+\subsection{Gestione aule (UC-A)}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_aule.png}\end{center}
+\subsection{Gestione prenotazioni (UC-P)}
+\begin{center}\includegraphics[width=\linewidth,height=0.49\textheight,keepaspectratio]{diagramma_prenotazioni.png}\end{center}
+\end{document}

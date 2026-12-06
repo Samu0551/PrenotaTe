@@ -1,0 +1,23 @@
+# Configurazione Doxygen per PrenotaTe (eseguire dalla radice Maven)
+# Prima della generazione, creare target/doxygen (mkdir -p target/doxygen su Linux).
+PROJECT_NAME           = "PrenotaTe"
+PROJECT_NUMBER         = 2.1
+OUTPUT_DIRECTORY       = target/doxygen
+OUTPUT_LANGUAGE        = Italian
+INPUT                  = src/main/java
+FILE_PATTERNS          = *.java
+RECURSIVE              = YES
+INPUT_ENCODING         = UTF-8
+OPTIMIZE_OUTPUT_JAVA   = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+JAVADOC_AUTOBRIEF      = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+HAVE_DOT               = NO
+QUIET                  = YES
+GENERATE_TODOLIST      = NO
