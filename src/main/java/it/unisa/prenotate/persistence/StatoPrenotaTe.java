@@ -1,12 +1,14 @@
 package it.unisa.prenotate.persistence;
 
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
-import it.unisa.prenotate.common.PersistenzaException;
 import it.unisa.prenotate.model.Aula;
 import it.unisa.prenotate.model.Docente;
 import it.unisa.prenotate.model.Prenotazione;
 import it.unisa.prenotate.model.SeriePrenotazioni;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -32,7 +34,10 @@ public class StatoPrenotaTe {
      *
      */
     public StatoPrenotaTe() {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.StatoPrenotaTe");
+        docenti = new HashMap<>();
+        aule = new HashMap<>();
+        prenotazioni = new HashMap<>();
+        serie = new HashMap<>();
     }
 
     /**
@@ -40,10 +45,16 @@ public class StatoPrenotaTe {
      * elementi immutabili Prenotazione/Serie.
      *
      * @param altro Oggetto sorgente da copiare, non nullo.
+     * @throws OperazioneNonConsentitaException Se lo stato sorgente è nullo.
      *
      */
     public StatoPrenotaTe(StatoPrenotaTe altro) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.StatoPrenotaTe");
+        this();
+        verificaNonNullo(altro, "Stato sorgente");
+        altro.docenti.forEach((email, docente) -> docenti.put(email, new Docente(docente)));
+        altro.aule.forEach((codice, aula) -> aule.put(codice, new Aula(aula)));
+        prenotazioni.putAll(altro.prenotazioni);
+        serie.putAll(altro.serie);
     }
 
     /**
@@ -58,7 +69,7 @@ public class StatoPrenotaTe {
      *
      */
     public Optional<Docente> trovaDocente(String email) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.trovaDocente");
+        return Optional.ofNullable(docenti.get(Docente.normalizzaEmail(email))).map(Docente::new);
     }
 
     /**
@@ -70,7 +81,11 @@ public class StatoPrenotaTe {
      *
      */
     public List<Docente> getDocenti() {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.getDocenti");
+        List<Docente> copie = new ArrayList<>(docenti.size());
+        for (Docente docente : docenti.values()) {
+            copie.add(new Docente(docente));
+        }
+        return copie;
     }
 
     /**
@@ -83,7 +98,9 @@ public class StatoPrenotaTe {
      *
      */
     public void aggiungiDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.aggiungiDocente");
+        verificaNonNullo(docente, "Docente");
+        Docente copia = new Docente(docente);
+        aggiungi(docenti, copia.getEmail(), copia);
     }
 
     /**
@@ -98,7 +115,7 @@ public class StatoPrenotaTe {
      *
      */
     public Optional<Aula> trovaAula(String codice) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.trovaAula");
+        return Optional.ofNullable(aule.get(Aula.normalizzaCodice(codice))).map(Aula::new);
     }
 
     /**
@@ -110,7 +127,11 @@ public class StatoPrenotaTe {
      *
      */
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.getAule");
+        List<Aula> copie = new ArrayList<>(aule.size());
+        for (Aula aula : aule.values()) {
+            copie.add(new Aula(aula));
+        }
+        return copie;
     }
 
     /**
@@ -123,7 +144,9 @@ public class StatoPrenotaTe {
      *
      */
     public void aggiungiAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.aggiungiAula");
+        verificaNonNullo(aula, "Aula");
+        Aula copia = new Aula(aula);
+        aggiungi(aule, copia.getCodice(), copia);
     }
 
     /**
@@ -138,7 +161,7 @@ public class StatoPrenotaTe {
      *
      */
     public Optional<Prenotazione> trovaPrenotazione(String id) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.trovaPrenotazione");
+        return Optional.ofNullable(prenotazioni.get(normalizzaId(id)));
     }
 
     /**
@@ -150,7 +173,7 @@ public class StatoPrenotaTe {
      *
      */
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.getPrenotazioni");
+        return new ArrayList<>(prenotazioni.values());
     }
 
     /**
@@ -163,7 +186,8 @@ public class StatoPrenotaTe {
      *
      */
     public void aggiungiPrenotazione(Prenotazione prenotazione) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.aggiungiPrenotazione");
+        verificaNonNullo(prenotazione, "Prenotazione");
+        aggiungi(prenotazioni, prenotazione.getId(), prenotazione);
     }
 
     /**
@@ -178,7 +202,7 @@ public class StatoPrenotaTe {
      *
      */
     public Optional<SeriePrenotazioni> trovaSerie(String id) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.trovaSerie");
+        return Optional.ofNullable(serie.get(normalizzaId(id)));
     }
 
     /**
@@ -190,7 +214,7 @@ public class StatoPrenotaTe {
      *
      */
     public List<SeriePrenotazioni> getSerie() {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.getSerie");
+        return new ArrayList<>(serie.values());
     }
 
     /**
@@ -203,7 +227,8 @@ public class StatoPrenotaTe {
      *
      */
     public void aggiungiSerie(SeriePrenotazioni serie) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.aggiungiSerie");
+        verificaNonNullo(serie, "Serie");
+        aggiungi(this.serie, serie.getId(), serie);
     }
 
     /**
@@ -217,7 +242,10 @@ public class StatoPrenotaTe {
      *
      */
     public void sostituisciDocente(String emailAttuale, Docente aggiornato) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.sostituisciDocente");
+        String precedente = Docente.normalizzaEmail(emailAttuale);
+        verificaNonNullo(aggiornato, "Docente aggiornato");
+        Docente copia = new Docente(aggiornato);
+        sostituisci(docenti, precedente, copia.getEmail(), copia);
     }
 
     /**
@@ -230,12 +258,15 @@ public class StatoPrenotaTe {
      *
      */
     public void sostituisciAula(String codiceAttuale, Aula aggiornata) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.sostituisciAula");
+        String precedente = Aula.normalizzaCodice(codiceAttuale);
+        verificaNonNullo(aggiornata, "Aula aggiornata");
+        Aula copia = new Aula(aggiornata);
+        sostituisci(aule, precedente, copia.getCodice(), copia);
     }
 
     /**
-     * @brief Rimuove la prenotazione per UUID; nessuna rimozione di serie o anagrafiche. Semantica
-     * ID assente da precisare; servizi verificano esistenza prima della rimozione.
+     * @brief Rimuove la prenotazione identificata da un UUID valido ed esistente.
+     * @post Le altre prenotazioni, le serie e le anagrafiche restano invariate.
      *
      * @param id Identificativo UUID.
      * @throws OperazioneNonConsentitaException Se i vincoli strutturali applicabili non sono
@@ -243,7 +274,41 @@ public class StatoPrenotaTe {
      *
      */
     public void rimuoviPrenotazione(String id) {
-        throw new UnsupportedOperationException("Da implementare: StatoPrenotaTe.rimuoviPrenotazione");
+        if (prenotazioni.remove(normalizzaId(id)) == null) {
+            throw new OperazioneNonConsentitaException("Prenotazione inesistente: " + id);
+        }
     }
 
+    private static String normalizzaId(String id) {
+        verificaNonNullo(id, "Identificativo");
+        String normalizzato = id.trim().toLowerCase(Locale.ROOT);
+        if (normalizzato.isEmpty()) {
+            throw new OperazioneNonConsentitaException("Identificativo vuoto");
+        }
+        return normalizzato;
+    }
+
+    private static void verificaNonNullo(Object valore, String nome) {
+        if (valore == null) {
+            throw new OperazioneNonConsentitaException(nome + " obbligatorio");
+        }
+    }
+
+    private static <T> void aggiungi(Map<String, T> mappa, String id, T entita) {
+        if (mappa.putIfAbsent(id, entita) != null) {
+            throw new OperazioneNonConsentitaException("Identificativo duplicato: " + id);
+        }
+    }
+
+    private static <T> void sostituisci(Map<String, T> mappa, String precedente, String nuovo, T entita) {
+        if (!mappa.containsKey(precedente)) {
+            throw new OperazioneNonConsentitaException("Identificativo inesistente: " + precedente);
+        }
+        if (precedente.equals(nuovo)) {
+            mappa.put(nuovo, entita);
+        } else {
+            aggiungi(mappa, nuovo, entita);
+            mappa.remove(precedente);
+        }
+    }
 }

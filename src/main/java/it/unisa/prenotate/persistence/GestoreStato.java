@@ -1,6 +1,7 @@
 package it.unisa.prenotate.persistence;
 
 import it.unisa.prenotate.common.PersistenzaException;
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -22,11 +23,13 @@ public class GestoreStato {
      * costruzione.
      *
      * @param archivio Archivio persistente, non nullo.
+     * @throws NullPointerException Se l’archivio è nullo.
      * @throws PersistenzaException Se l’operazione di caricamento o salvataggio non riesce.
      *
      */
     public GestoreStato(ArchivioPrenotaTe archivio) {
-        throw new UnsupportedOperationException("Da implementare: GestoreStato.GestoreStato");
+        this.archivio = Objects.requireNonNull(archivio, "Archivio obbligatorio");
+        statoCorrente = archivio.carica();
     }
 
     /**
@@ -36,7 +39,7 @@ public class GestoreStato {
      *
      */
     public StatoPrenotaTe snapshot() {
-        throw new UnsupportedOperationException("Da implementare: GestoreStato.snapshot");
+        return new StatoPrenotaTe(statoCorrente);
     }
 
     /**
@@ -49,11 +52,18 @@ public class GestoreStato {
      * @param operazione Funzione che opera esclusivamente sul candidato e restituisce il
      * risultato.
      * @throws PersistenzaException Se l’operazione di caricamento o salvataggio non riesce.
+     * @throws NullPointerException Se l’operazione è nulla.
+     * @post In caso di errore prima del commit lo stato corrente resta invariato.
      * @return Risultato prodotto dal callback, restituito dopo il commit.
      *
      */
     public <T> T eseguiModifica(Function<StatoPrenotaTe, T> operazione) {
-        throw new UnsupportedOperationException("Da implementare: GestoreStato.eseguiModifica");
+        Objects.requireNonNull(operazione, "Operazione obbligatoria");
+        StatoPrenotaTe candidato = new StatoPrenotaTe(statoCorrente);
+        T risultato = operazione.apply(candidato);
+        archivio.salva(candidato);
+        statoCorrente = candidato;
+        return risultato;
     }
 
 }
