@@ -124,3 +124,5 @@ class AulaTest {
         assertEquals(capienza, aula.getCapienza());
     }
 }
+
+//ciaooo

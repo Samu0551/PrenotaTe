@@ -32,3 +32,5 @@ class OperazioneNonConsentitaExceptionTest {
         assertSame(causa, errore.getCause());
     }
 }
+
+//ciaooo

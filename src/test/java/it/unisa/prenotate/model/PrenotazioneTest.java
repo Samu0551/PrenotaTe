@@ -105,3 +105,5 @@ class PrenotazioneTest {
         return new Prenotazione(id, "A1", "i@ateneo.it", "Lezione", "Corso", inizio, fine, idSerie);
     }
 }
+
+//ciaooo
