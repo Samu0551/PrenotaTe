@@ -1,6 +1,7 @@
 package it.unisa.prenotate.model;
 
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
+import java.util.Locale;
 
 /**
  * @brief Entità anagrafica mutabile; non conosce archivio né prenotazioni.
@@ -19,9 +20,9 @@ public class Docente {
     private boolean attivo;
 
     /**
-     * @brief Crea un docente attivo; valida e normalizza tutti i dati.
+     * @brief Crea un docente attivo, valida i dati e normalizza l’email.
      *
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
      * @param email Indirizzo email del docente.
      * @throws OperazioneNonConsentitaException Se un vincolo locale è violato; nessuna modifica
@@ -29,13 +30,13 @@ public class Docente {
      *
      */
     public Docente(String nome, String cognome, String email) {
-        throw new UnsupportedOperationException("Da implementare: Docente.Docente");
+        this(nome, cognome, email, true);
     }
 
     /**
      * @brief Crea con stato esplicito, per ricostruzione e copia; stessi vincoli locali.
      *
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
      * @param email Indirizzo email del docente.
      * @param attivo Stato di attivazione del docente.
@@ -44,7 +45,8 @@ public class Docente {
      *
      */
     public Docente(String nome, String cognome, String email, boolean attivo) {
-        throw new UnsupportedOperationException("Da implementare: Docente.Docente");
+        impostaDati(nome, cognome, email);
+        this.attivo = attivo;
     }
 
     /**
@@ -56,7 +58,13 @@ public class Docente {
      *
      */
     public Docente(Docente altro) {
-        throw new UnsupportedOperationException("Da implementare: Docente.Docente");
+        if (altro == null) {
+            throw new OperazioneNonConsentitaException("Docente da copiare obbligatorio");
+        }
+        nome = altro.nome;
+        cognome = altro.cognome;
+        email = altro.email;
+        attivo = altro.attivo;
     }
 
     /**
@@ -66,7 +74,7 @@ public class Docente {
      *
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare: Docente.getNome");
+        return nome;
     }
 
     /**
@@ -76,7 +84,7 @@ public class Docente {
      *
      */
     public String getCognome() {
-        throw new UnsupportedOperationException("Da implementare: Docente.getCognome");
+        return cognome;
     }
 
     /**
@@ -86,23 +94,24 @@ public class Docente {
      *
      */
     public String getEmail() {
-        throw new UnsupportedOperationException("Da implementare: Docente.getEmail");
+        return email;
     }
 
     /**
      * @brief Restituisce il valore dell’attributo; nessun effetto sullo stato.
      *
-     * @return true se la condizione descritta è verificata; false altrimenti.
+     * @return true se il docente è attivo.
      *
      */
     public boolean isAttivo() {
-        throw new UnsupportedOperationException("Da implementare: Docente.isAttivo");
+        return attivo;
     }
 
     /**
-     * @brief Valida tutti i dati prima di assegnare; nessun aggiornamento parziale.
+     * @brief Valida tutti i dati e normalizza l’email prima di assegnare gli attributi anagrafici.
+     * @post Lo stato di attivazione resta invariato.
      *
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
      * @param email Indirizzo email del docente.
      * @throws OperazioneNonConsentitaException Se un vincolo locale è violato; nessuna modifica
@@ -110,7 +119,7 @@ public class Docente {
      *
      */
     public void aggiornaDati(String nome, String cognome, String email) {
-        throw new UnsupportedOperationException("Da implementare: Docente.aggiornaDati");
+        impostaDati(nome, cognome, email);
     }
 
     /**
@@ -121,7 +130,10 @@ public class Docente {
      *
      */
     public void disattiva() {
-        throw new UnsupportedOperationException("Da implementare: Docente.disattiva");
+        if (!attivo) {
+            throw new OperazioneNonConsentitaException("Il docente è già inattivo");
+        }
+        attivo = false;
     }
 
     /**
@@ -132,11 +144,15 @@ public class Docente {
      *
      */
     public void riattiva() {
-        throw new UnsupportedOperationException("Da implementare: Docente.riattiva");
+        if (attivo) {
+            throw new OperazioneNonConsentitaException("Il docente è già attivo");
+        }
+        attivo = true;
     }
 
     /**
-     * @brief Rimuove spazi ai bordi e converte in minuscolo Locale.ROOT; rifiuta null/vuoto.
+     * @brief Applica trim e converte in minuscolo con Locale.ROOT.
+     * La verifica della sintassi è effettuata quando si assegnano i dati anagrafici.
      *
      * @param email Indirizzo email del docente.
      * @throws OperazioneNonConsentitaException Se un vincolo locale è violato; nessuna modifica
@@ -145,19 +161,50 @@ public class Docente {
      *
      */
     public static String normalizzaEmail(String email) {
-        throw new UnsupportedOperationException("Da implementare: Docente.normalizzaEmail");
+        if (email == null) {
+            throw new OperazioneNonConsentitaException("Email obbligatoria");
+        }
+        String rifilata = email.trim();
+        if (rifilata.codePoints().allMatch(Docente::spazio)) {
+            throw new OperazioneNonConsentitaException("Email obbligatoria");
+        }
+        return rifilata.toLowerCase(Locale.ROOT);
     }
 
     /**
      * @brief Valida vincoli locali; riusato da costruttori e aggiornamento.
      *
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
-     * @param email Indirizzo email del docente.
+     * @param email Indirizzo email già normalizzato.
+     * @throws OperazioneNonConsentitaException Se un campo è obbligatorio e assente o se l’email
+     * non presenta una sola @ con testo su entrambi i lati e senza spazi.
      *
      */
     private static void validaDati(String nome, String cognome, String email) {
-        throw new UnsupportedOperationException("Da implementare: Docente.validaDati");
+        if (nome == null || nome.codePoints().allMatch(Docente::spazio)) {
+            throw new OperazioneNonConsentitaException("Nome obbligatorio");
+        }
+        if (cognome == null || cognome.codePoints().allMatch(Docente::spazio)) {
+            throw new OperazioneNonConsentitaException("Cognome obbligatorio");
+        }
+        int separatore = email.indexOf('@');
+        if (separatore <= 0 || separatore == email.length() - 1
+                || separatore != email.lastIndexOf('@')
+                || email.codePoints().anyMatch(Docente::spazio)) {
+            throw new OperazioneNonConsentitaException("Formato email non valido");
+        }
     }
 
+    private void impostaDati(String nome, String cognome, String email) {
+        String normalizzata = normalizzaEmail(email);
+        validaDati(nome, cognome, normalizzata);
+        this.nome = nome;
+        this.cognome = cognome;
+        this.email = normalizzata;
+    }
+
+    private static boolean spazio(int carattere) {
+        return Character.isWhitespace(carattere) || Character.isSpaceChar(carattere);
+    }
 }

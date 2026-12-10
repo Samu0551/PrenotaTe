@@ -1,6 +1,7 @@
 package it.unisa.prenotate.model;
 
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
+import java.util.Locale;
 
 /**
  * @brief Entità anagrafica mutabile.
@@ -24,7 +25,7 @@ public class Aula {
      * @brief Crea attiva; valida tutti i dati.
      *
      * @param codice Codice identificativo dell’aula.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -33,14 +34,14 @@ public class Aula {
      *
      */
     public Aula(String codice, String nome, String edificio, String piano, int capienza) {
-        throw new UnsupportedOperationException("Da implementare: Aula.Aula");
+        this(codice, nome, edificio, piano, capienza, true);
     }
 
     /**
      * @brief Crea con stato esplicito, per ricostruzione e copia.
      *
      * @param codice Codice identificativo dell’aula.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -57,7 +58,8 @@ public class Aula {
             int capienza,
             boolean attiva
     ) {
-        throw new UnsupportedOperationException("Da implementare: Aula.Aula");
+        impostaDati(codice, nome, edificio, piano, capienza);
+        this.attiva = attiva;
     }
 
     /**
@@ -69,7 +71,15 @@ public class Aula {
      *
      */
     public Aula(Aula altro) {
-        throw new UnsupportedOperationException("Da implementare: Aula.Aula");
+        if (altro == null) {
+            throw new OperazioneNonConsentitaException("Aula da copiare obbligatoria");
+        }
+        codice = altro.codice;
+        nome = altro.nome;
+        edificio = altro.edificio;
+        piano = altro.piano;
+        capienza = altro.capienza;
+        attiva = altro.attiva;
     }
 
     /**
@@ -79,7 +89,7 @@ public class Aula {
      *
      */
     public String getCodice() {
-        throw new UnsupportedOperationException("Da implementare: Aula.getCodice");
+        return codice;
     }
 
     /**
@@ -89,7 +99,7 @@ public class Aula {
      *
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare: Aula.getNome");
+        return nome;
     }
 
     /**
@@ -99,7 +109,7 @@ public class Aula {
      *
      */
     public String getEdificio() {
-        throw new UnsupportedOperationException("Da implementare: Aula.getEdificio");
+        return edificio;
     }
 
     /**
@@ -109,7 +119,7 @@ public class Aula {
      *
      */
     public String getPiano() {
-        throw new UnsupportedOperationException("Da implementare: Aula.getPiano");
+        return piano;
     }
 
     /**
@@ -119,24 +129,25 @@ public class Aula {
      *
      */
     public int getCapienza() {
-        throw new UnsupportedOperationException("Da implementare: Aula.getCapienza");
+        return capienza;
     }
 
     /**
      * @brief Restituisce il valore dell’attributo; nessun effetto sullo stato.
      *
-     * @return true se la condizione descritta è verificata; false altrimenti.
+     * @return true se l’aula è attiva.
      *
      */
     public boolean isAttiva() {
-        throw new UnsupportedOperationException("Da implementare: Aula.isAttiva");
+        return attiva;
     }
 
     /**
-     * @brief Valida tutti i dati prima di aggiornare congiuntamente.
+     * @brief Valida tutti i dati prima di aggiornarli e memorizza il codice normalizzato.
+     * @post Lo stato di attivazione resta invariato.
      *
      * @param codice Codice identificativo dell’aula.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -151,29 +162,35 @@ public class Aula {
             String piano,
             int capienza
     ) {
-        throw new UnsupportedOperationException("Da implementare: Aula.aggiornaDati");
+        impostaDati(codice, nome, edificio, piano, capienza);
     }
 
     /**
-     * @brief Richiede attiva; imposta false.
+     * @brief Disattiva l’aula se è attiva.
      *
      * @throws OperazioneNonConsentitaException Se un vincolo locale è violato; nessuna modifica
      * parziale.
      *
      */
     public void disattiva() {
-        throw new UnsupportedOperationException("Da implementare: Aula.disattiva");
+        if (!attiva) {
+            throw new OperazioneNonConsentitaException("L’aula è già inattiva");
+        }
+        attiva = false;
     }
 
     /**
-     * @brief Richiede inattiva; imposta true.
+     * @brief Riattiva l’aula se è inattiva.
      *
      * @throws OperazioneNonConsentitaException Se un vincolo locale è violato; nessuna modifica
      * parziale.
      *
      */
     public void riattiva() {
-        throw new UnsupportedOperationException("Da implementare: Aula.riattiva");
+        if (attiva) {
+            throw new OperazioneNonConsentitaException("L’aula è già attiva");
+        }
+        attiva = true;
     }
 
     /**
@@ -186,14 +203,17 @@ public class Aula {
      *
      */
     public static String normalizzaCodice(String codice) {
-        throw new UnsupportedOperationException("Da implementare: Aula.normalizzaCodice");
+        String codiceFormattato = codice == null ? null : codice.trim();
+        verificaTesto(codiceFormattato, "Codice");
+        return codiceFormattato.toUpperCase(Locale.ROOT);
     }
 
     /**
-     * @brief Valida campi locali.
+     * @brief Valida i campi locali prima dell’assegnazione.
      *
-     * @param codice Codice identificativo dell’aula.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param codice Codice dell’aula dopo il trim.
+     * @throws OperazioneNonConsentitaException Se manca un campo o la capienza non è positiva.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -206,8 +226,29 @@ public class Aula {
             String piano,
             int capienza
     ) {
-        throw new UnsupportedOperationException("Da implementare: Aula.validaDati");
+        verificaTesto(codice, "Codice");
+        verificaTesto(nome, "Nome");
+        verificaTesto(edificio, "Edificio");
+        verificaTesto(piano, "Piano");
+        if (capienza <= 0) {
+            throw new OperazioneNonConsentitaException("La capienza deve essere strettamente positiva");
+        }
     }
 
-}
+    private void impostaDati(String codice, String nome, String edificio, String piano, int capienza) {
+        String codiceFormattato = codice == null ? null : codice.trim();
+        validaDati(codiceFormattato, nome, edificio, piano, capienza);
+        this.codice = codiceFormattato.toUpperCase(Locale.ROOT);
+        this.nome = nome;
+        this.edificio = edificio;
+        this.piano = piano;
+        this.capienza = capienza;
+    }
 
+    private static void verificaTesto(String testo, String campo) {
+        if (testo == null || testo.codePoints()
+                .allMatch(carattere -> Character.isWhitespace(carattere) || Character.isSpaceChar(carattere))) {
+            throw new OperazioneNonConsentitaException("Campo obbligatorio: " + campo);
+        }
+    }
+}

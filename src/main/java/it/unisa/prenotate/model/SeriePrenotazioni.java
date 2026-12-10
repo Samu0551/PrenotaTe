@@ -2,6 +2,7 @@ package it.unisa.prenotate.model;
 
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * @brief Identità e periodo originale di una ricorrenza settimanale; classe final.
@@ -18,7 +19,9 @@ public final class SeriePrenotazioni {
     private final LocalDate dataFineInclusiva;
 
     /**
-     * @brief UUID valido e canonico; date non nulle, termine almeno 7 giorni dopo l’inizio.
+     * @brief Memorizza l’UUID in forma canonica e il periodo originale della serie.
+     * Richiede date non nulle e un termine almeno sette giorni dopo l’inizio.
+     * Il termine conserva la data ricevuta, anche tra due ricorrenze settimanali.
      *
      * @param id Identificativo UUID.
      * @param dataInizio Data iniziale della serie.
@@ -28,7 +31,16 @@ public final class SeriePrenotazioni {
      *
      */
     public SeriePrenotazioni(String id, LocalDate dataInizio, LocalDate dataFineInclusiva) {
-        throw new UnsupportedOperationException("Da implementare: SeriePrenotazioni.SeriePrenotazioni");
+        if (dataInizio == null || dataFineInclusiva == null) {
+            throw new OperazioneNonConsentitaException("Data iniziale e data finale obbligatorie");
+        }
+        if (ChronoUnit.DAYS.between(dataInizio, dataFineInclusiva) < 7) {
+            throw new OperazioneNonConsentitaException("La data finale deve essere almeno sette giorni dopo l’inizio");
+        }
+
+        this.id = Prenotazione.normalizzaUuid(id, "ID serie");
+        this.dataInizio = dataInizio;
+        this.dataFineInclusiva = dataFineInclusiva;
     }
 
     /**
@@ -38,7 +50,7 @@ public final class SeriePrenotazioni {
      *
      */
     public String getId() {
-        throw new UnsupportedOperationException("Da implementare: SeriePrenotazioni.getId");
+        return id;
     }
 
     /**
@@ -48,7 +60,7 @@ public final class SeriePrenotazioni {
      *
      */
     public LocalDate getDataInizio() {
-        throw new UnsupportedOperationException("Da implementare: SeriePrenotazioni.getDataInizio");
+        return dataInizio;
     }
 
     /**
@@ -58,7 +70,7 @@ public final class SeriePrenotazioni {
      *
      */
     public LocalDate getDataFineInclusiva() {
-        throw new UnsupportedOperationException("Da implementare: SeriePrenotazioni.getDataFineInclusiva");
+        return dataFineInclusiva;
     }
 
 }

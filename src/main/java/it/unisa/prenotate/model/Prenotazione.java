@@ -2,6 +2,7 @@ package it.unisa.prenotate.model;
 
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * @brief Singola occorrenza immutabile (classe final).
@@ -24,8 +25,9 @@ public final class Prenotazione {
     private final String idSerie;
 
     /**
-     * @brief UUID canonico; codice/email normalizzati; attività non bianche; inizio/fine non
-     * nulli, stesso giorno, fine > inizio; idSerie null o UUID valido.
+     * @brief Memorizza gli UUID nel formato canonico a 36 caratteri in minuscolo e normalizza
+     * codice ed email. Richiede testi descrittivi non bianchi e un intervallo positivo nella
+     * stessa giornata. L’ID della serie è facoltativo.
      *
      * @param id Identificativo UUID.
      * @param codiceAula Codice identificativo dell’aula.
@@ -49,7 +51,23 @@ public final class Prenotazione {
             LocalDateTime fine,
             String idSerie
     ) {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.Prenotazione");
+        this.id = normalizzaUuid(id, "ID prenotazione");
+        this.codiceAula = Aula.normalizzaCodice(codiceAula);
+        this.emailDocente = Docente.normalizzaEmail(emailDocente);
+        verificaTesto(tipoAttivita, "Tipo di attività");
+        verificaTesto(denominazione, "Denominazione");
+        if (inizio == null || fine == null) {
+            throw new OperazioneNonConsentitaException("Inizio e fine obbligatori");
+        }
+        if (!inizio.toLocalDate().equals(fine.toLocalDate()) || !fine.isAfter(inizio)) {
+            throw new OperazioneNonConsentitaException("La fine deve seguire l’inizio nella stessa giornata");
+        }
+
+        this.tipoAttivita = tipoAttivita;
+        this.denominazione = denominazione;
+        this.inizio = inizio;
+        this.fine = fine;
+        this.idSerie = idSerie == null ? null : normalizzaUuid(idSerie, "ID serie");
     }
 
     /**
@@ -59,7 +77,7 @@ public final class Prenotazione {
      *
      */
     public String getId() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getId");
+        return id;
     }
 
     /**
@@ -69,7 +87,7 @@ public final class Prenotazione {
      *
      */
     public String getCodiceAula() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getCodiceAula");
+        return codiceAula;
     }
 
     /**
@@ -79,7 +97,7 @@ public final class Prenotazione {
      *
      */
     public String getEmailDocente() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getEmailDocente");
+        return emailDocente;
     }
 
     /**
@@ -89,7 +107,7 @@ public final class Prenotazione {
      *
      */
     public String getTipoAttivita() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getTipoAttivita");
+        return tipoAttivita;
     }
 
     /**
@@ -99,7 +117,7 @@ public final class Prenotazione {
      *
      */
     public String getDenominazione() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getDenominazione");
+        return denominazione;
     }
 
     /**
@@ -109,7 +127,7 @@ public final class Prenotazione {
      *
      */
     public LocalDateTime getInizio() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getInizio");
+        return inizio;
     }
 
     /**
@@ -119,7 +137,7 @@ public final class Prenotazione {
      *
      */
     public LocalDateTime getFine() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getFine");
+        return fine;
     }
 
     /**
@@ -129,7 +147,38 @@ public final class Prenotazione {
      *
      */
     public String getIdSerie() {
-        throw new UnsupportedOperationException("Da implementare: Prenotazione.getIdSerie");
+        return idSerie;
     }
 
+    /**
+     * @brief Convalida e normalizza gli identificativi UUID di prenotazioni e serie.
+     *
+     * @param valore Identificativo ricevuto.
+     * @param campo Nome del campo per i messaggi di errore.
+     * @return Identificativo nel formato canonico in minuscolo.
+     * @throws OperazioneNonConsentitaException Se il valore non è un UUID valido.
+     */
+    static String normalizzaUuid(String valore, String campo) {
+        if (valore == null || valore.length() != 36) {
+            throw new OperazioneNonConsentitaException(campo + " non valido");
+        }
+        String canonico;
+        try {
+            canonico = UUID.fromString(valore).toString();
+        } catch (IllegalArgumentException causa) {
+            throw new OperazioneNonConsentitaException(campo + " non valido", causa);
+        }
+        // Java 8 accetta anche alcuni gruppi non canonici durante il parsing.
+        if (!canonico.equalsIgnoreCase(valore)) {
+            throw new OperazioneNonConsentitaException(campo + " non valido");
+        }
+        return canonico;
+    }
+
+    private static void verificaTesto(String testo, String campo) {
+        if (testo == null || testo.codePoints()
+                .allMatch(carattere -> Character.isWhitespace(carattere) || Character.isSpaceChar(carattere))) {
+            throw new OperazioneNonConsentitaException("Campo obbligatorio: " + campo);
+        }
+    }
 }
