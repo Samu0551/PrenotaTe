@@ -8,6 +8,9 @@ import it.unisa.prenotate.persistence.StatoPrenotaTe;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * @brief Operazioni applicative sulle entità aule, vincoli anagrafici e storici.
@@ -30,17 +33,19 @@ public class GestioneAule {
      * @param gestoreStato Coordinatore dello stato condiviso, non nullo.
      * @param clock Orologio iniettato, non nullo.
      * @pre Tutte le dipendenze devono essere non nulle.
+     * @throws NullPointerException Se una dipendenza è nulla.
      *
      */
     public GestioneAule(GestoreStato gestoreStato, Clock clock) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.GestioneAule");
+        this.gestoreStato = Objects.requireNonNull(gestoreStato, "Gestore dello stato obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Orologio obbligatorio");
     }
 
     /**
-     * @brief UC-A01: dati validi, codice univoco anche tra inattivi; crea entità attiva e salva.
+     * @brief UC-A01: dati validi, codice univoco anche tra inattive; crea entità attiva e salva.
      *
      * @param codice Codice identificativo dell’aula.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -59,7 +64,10 @@ public class GestioneAule {
             String piano,
             int capienza
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.registraAula");
+        gestoreStato.eseguiModifica(stato -> {
+            stato.aggiungiAula(new Aula(codice, nome, edificio, piano, capienza));
+            return null;
+        });
     }
 
     /**
@@ -70,7 +78,7 @@ public class GestioneAule {
      *
      * @param codiceAttuale Codice identificativo dell’aula prima della modifica.
      * @param nuovoCodice Codice richiesto dopo la modifica.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome dell’aula.
      * @param edificio Edificio in cui si trova l’aula.
      * @param piano Piano in cui si trova l’aula.
      * @param capienza Numero di posti dell’aula, strettamente positivo.
@@ -92,7 +100,24 @@ public class GestioneAule {
             String piano,
             int capienza
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.modificaAula");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        gestoreStato.eseguiModifica(stato -> {
+            Aula aula = richiediAula(stato, codiceAttuale, true);
+            String codicePrecedente = aula.getCodice();
+            int capienzaPrecedente = aula.getCapienza();
+            aula.aggiornaDati(nuovoCodice, nome, edificio, piano, capienza);
+
+            if (codicePrecedente.equals(aula.getCodice()) && capienzaPrecedente == aula.getCapienza()) {
+                if (haPrenotazioniNonTerminate(stato, codicePrecedente, adesso)) {
+                    throw new OperazioneNonConsentitaException("L’aula ha prenotazioni in corso o future");
+                }
+            } else if (haPrenotazioni(stato, codicePrecedente)) {
+                throw new OperazioneNonConsentitaException("Codice e capienza sono vincolati dalle prenotazioni");
+            }
+
+            stato.sostituisciAula(codicePrecedente, aula);
+            return null;
+        });
     }
 
     /**
@@ -109,7 +134,16 @@ public class GestioneAule {
      *
      */
     public void eliminaAula(String codice) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.eliminaAula");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        gestoreStato.eseguiModifica(stato -> {
+            Aula aula = richiediAula(stato, codice, true);
+            if (haPrenotazioniNonTerminate(stato, aula.getCodice(), adesso)) {
+                throw new OperazioneNonConsentitaException("L’aula ha prenotazioni in corso o future");
+            }
+            aula.disattiva();
+            stato.sostituisciAula(aula.getCodice(), aula);
+            return null;
+        });
     }
 
     /**
@@ -125,7 +159,7 @@ public class GestioneAule {
      *
      */
     public Aula trovaAulaDaRiattivare(String codice) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.trovaAulaDaRiattivare");
+        return richiediAula(gestoreStato.snapshot(), codice, false);
     }
 
     /**
@@ -142,7 +176,12 @@ public class GestioneAule {
      *
      */
     public void riattivaAula(String codice) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.riattivaAula");
+        gestoreStato.eseguiModifica(stato -> {
+            Aula aula = richiediAula(stato, codice, false);
+            aula.riattiva();
+            stato.sostituisciAula(aula.getCodice(), aula);
+            return null;
+        });
     }
 
     /**
@@ -161,7 +200,18 @@ public class GestioneAule {
      *
      */
     public List<Aula> cercaAule(String nome, String codice, Integer capienzaMinima) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.cercaAule");
+        if (capienzaMinima != null && capienzaMinima < 0) {
+            throw new OperazioneNonConsentitaException("La capienza minima non può essere negativa");
+        }
+        String filtroNome = nome == null ? null : nome.toLowerCase(Locale.ROOT);
+        String filtroCodice = codice == null ? null : Aula.normalizzaCodice(codice);
+
+        return gestoreStato.snapshot().getAule().stream()
+                .filter(Aula::isAttiva)
+                .filter(aula -> filtroNome == null || aula.getNome().toLowerCase(Locale.ROOT).contains(filtroNome))
+                .filter(aula -> filtroCodice == null || filtroCodice.equals(aula.getCodice()))
+                .filter(aula -> capienzaMinima == null || aula.getCapienza() >= capienzaMinima)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -173,7 +223,8 @@ public class GestioneAule {
      *
      */
     private boolean haPrenotazioni(StatoPrenotaTe stato, String codice) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.haPrenotazioni");
+        return stato.getPrenotazioni().stream()
+                .anyMatch(prenotazione -> codice.equals(prenotazione.getCodiceAula()));
     }
 
     /**
@@ -190,9 +241,17 @@ public class GestioneAule {
             String codice,
             LocalDateTime adesso
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestioneAule.haPrenotazioniNonTerminate");
+        return stato.getPrenotazioni().stream()
+                .anyMatch(prenotazione -> codice.equals(prenotazione.getCodiceAula())
+                        && prenotazione.getFine().isAfter(adesso));
     }
 
+    private static Aula richiediAula(StatoPrenotaTe stato, String codice, boolean attiva) {
+        Aula aula = stato.trovaAula(codice)
+                .orElseThrow(() -> new OperazioneNonConsentitaException("Aula inesistente"));
+        if (aula.isAttiva() != attiva) {
+            throw new OperazioneNonConsentitaException(attiva ? "L’aula è inattiva" : "L’aula è già attiva");
+        }
+        return aula;
+    }
 }
-
-//ciaooo
