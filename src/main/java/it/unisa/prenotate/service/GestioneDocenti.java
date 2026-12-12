@@ -7,7 +7,11 @@ import it.unisa.prenotate.persistence.GestoreStato;
 import it.unisa.prenotate.persistence.StatoPrenotaTe;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * @brief Operazioni applicative sulle entità docenti, vincoli anagrafici e storici.
@@ -30,16 +34,18 @@ public class GestioneDocenti {
      * @param gestoreStato Coordinatore dello stato condiviso, non nullo.
      * @param clock Orologio iniettato, non nullo.
      * @pre Tutte le dipendenze devono essere non nulle.
+     * @throws NullPointerException Se una dipendenza è nulla.
      *
      */
     public GestioneDocenti(GestoreStato gestoreStato, Clock clock) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.GestioneDocenti");
+        this.gestoreStato = Objects.requireNonNull(gestoreStato, "Gestore dello stato obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Orologio obbligatorio");
     }
 
     /**
-     * @brief UC-D01: dati validi, email univoco anche tra inattivi; crea entità attiva e salva.
+     * @brief UC-D01: dati validi, email univoca anche tra inattivi; crea entità attiva e salva.
      *
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
      * @param email Indirizzo email del docente.
      * @pre Dati anagrafici validi; email non utilizzata da alcun docente, anche inattivo.
@@ -51,17 +57,20 @@ public class GestioneDocenti {
      *
      */
     public void registraDocente(String nome, String cognome, String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.registraDocente");
+        gestoreStato.eseguiModifica(stato -> {
+            stato.aggiungiDocente(new Docente(nome, cognome, email));
+            return null;
+        });
     }
 
     /**
-     * @brief Entità esistente attiva, dati validi e nuovo email libero. Nessuna prenotazione:
+     * @brief Entità esistente attiva, dati validi e nuova email libera. Nessuna prenotazione:
      * tutti i dati; solo terminate: nome e cognome; email invariata; almeno una con fine > adesso:
      * rifiuta l’intera richiesta. Aggiorna copia e chiave tramite sostituisciDocente; salva,
      * riferimenti storici invariati.
      *
      * @param emailAttuale Email identificativa del docente prima della modifica.
-     * @param nome Nome dell’entità o filtro testuale, secondo l’operazione.
+     * @param nome Nome del docente.
      * @param cognome Cognome del docente.
      * @param nuovaEmail Email richiesta dopo la modifica.
      * @pre Docente attivo esistente; dati validi; email nuova libera o uguale alla precedente.
@@ -80,7 +89,23 @@ public class GestioneDocenti {
             String cognome,
             String nuovaEmail
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.modificaDocente");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        gestoreStato.eseguiModifica(stato -> {
+            Docente docente = richiediDocente(stato, emailAttuale, true);
+            String emailPrecedente = docente.getEmail();
+            docente.aggiornaDati(nome, cognome, nuovaEmail);
+
+            if (emailPrecedente.equals(docente.getEmail())) {
+                if (haPrenotazioniNonTerminate(stato, emailPrecedente, adesso)) {
+                    throw new OperazioneNonConsentitaException("Il docente ha prenotazioni in corso o future");
+                }
+            } else if (haPrenotazioni(stato, emailPrecedente)) {
+                throw new OperazioneNonConsentitaException("L’email è associata a prenotazioni");
+            }
+
+            stato.sostituisciDocente(emailPrecedente, docente);
+            return null;
+        });
     }
 
     /**
@@ -97,7 +122,17 @@ public class GestioneDocenti {
      *
      */
     public void eliminaDocente(String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.eliminaDocente");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        gestoreStato.eseguiModifica(stato -> {
+            Docente docente = richiediDocente(stato, email, true);
+            String chiave = docente.getEmail();
+            if (haPrenotazioniNonTerminate(stato, chiave, adesso)) {
+                throw new OperazioneNonConsentitaException("Il docente ha prenotazioni in corso o future");
+            }
+            docente.disattiva();
+            stato.sostituisciDocente(chiave, docente);
+            return null;
+        });
     }
 
     /**
@@ -113,7 +148,7 @@ public class GestioneDocenti {
      *
      */
     public Docente trovaDocenteDaRiattivare(String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.trovaDocenteDaRiattivare");
+        return richiediDocente(gestoreStato.snapshot(), email, false);
     }
 
     /**
@@ -130,7 +165,12 @@ public class GestioneDocenti {
      *
      */
     public void riattivaDocente(String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.riattivaDocente");
+        gestoreStato.eseguiModifica(stato -> {
+            Docente docente = richiediDocente(stato, email, false);
+            docente.riattiva();
+            stato.sostituisciDocente(docente.getEmail(), docente);
+            return null;
+        });
     }
 
     /**
@@ -150,7 +190,18 @@ public class GestioneDocenti {
      *
      */
     public List<Docente> cercaDocenti(String nome, String cognome, String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.cercaDocenti");
+        String filtroNome = nome == null ? null : nome.toLowerCase(Locale.ROOT);
+        String filtroCognome = cognome == null ? null : cognome.toLowerCase(Locale.ROOT);
+        String filtroEmail = email == null ? null : Docente.normalizzaEmail(email);
+
+        return gestoreStato.snapshot().getDocenti().stream()
+                .filter(Docente::isAttivo)
+                .filter(docente -> contiene(docente.getNome(), filtroNome))
+                .filter(docente -> contiene(docente.getCognome(), filtroCognome))
+                .filter(docente -> filtroEmail == null || filtroEmail.equals(docente.getEmail()))
+                .sorted(Comparator.comparing(Docente::getCognome, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Docente::getNome, String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -162,7 +213,8 @@ public class GestioneDocenti {
      *
      */
     private boolean haPrenotazioni(StatoPrenotaTe stato, String email) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.haPrenotazioni");
+        return stato.getPrenotazioni().stream()
+                .anyMatch(prenotazione -> email.equals(prenotazione.getEmailDocente()));
     }
 
     /**
@@ -179,9 +231,22 @@ public class GestioneDocenti {
             String email,
             LocalDateTime adesso
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestioneDocenti.haPrenotazioniNonTerminate");
+        return stato.getPrenotazioni().stream()
+                .anyMatch(prenotazione -> email.equals(prenotazione.getEmailDocente())
+                        && prenotazione.getFine().isAfter(adesso));
     }
 
-}
+    private static Docente richiediDocente(StatoPrenotaTe stato, String email, boolean attivo) {
+        Docente docente = stato.trovaDocente(email)
+                .orElseThrow(() -> new OperazioneNonConsentitaException("Docente inesistente"));
+        if (docente.isAttivo() != attivo) {
+            throw new OperazioneNonConsentitaException(attivo
+                    ? "Il docente è inattivo" : "Il docente è già attivo");
+        }
+        return docente;
+    }
 
-//ciaooo
+    private static boolean contiene(String valore, String filtro) {
+        return filtro == null || valore.toLowerCase(Locale.ROOT).contains(filtro);
+    }
+}
