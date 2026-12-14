@@ -1,0 +1,23 @@
+sequenceDiagram
+participant ServizioApplicativo
+participant GestoreStato
+participant StatoPrenotaTe
+participant ArchivioPrenotaTe
+ServizioApplicativo->>GestoreStato: eseguiModifica(operazione)
+GestoreStato->>StatoPrenotaTe: «create» StatoPrenotaTe(statoCorrente)
+StatoPrenotaTe-->>GestoreStato: Candidato indipendente
+Note over GestoreStato: operazione.apply(candidato): callback del servizio; nessuna seconda copia
+alt Callback valida
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+Note over ArchivioPrenotaTe: Scrive temp UTF-8; chiude; ATOMIC_MOVE + REPLACE_EXISTING
+alt Commit riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: statoCorrente = candidato
+GestoreStato-->>ServizioApplicativo: T risultato
+else Errore di persistenza
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>ServizioApplicativo: PersistenzaException; candidato scartato
+end
+else Callback rifiutata
+GestoreStato-->>ServizioApplicativo: OperazioneNonConsentitaException; nessun I/O
+end

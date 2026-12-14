@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-label="Diagramma UML dei casi d'uso: Gestione docenti">
+<rect width="1400" height="900" fill="#FFFFFF"/>
+<path d="M 285 442 L 613 161" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<path d="M 285 442 L 613 289" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<path d="M 285 442 L 613 417" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<path d="M 285 442 L 613 545" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<path d="M 285 442 L 613 673" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<path d="M 285 442 L 613 801" fill="none" stroke="#292929" stroke-width="2.35" stroke-linecap="round"/>
+<rect x="426" y="33" width="946" height="823" fill="none" stroke="#1F1F1F" stroke-width="2.7"/>
+<text x="453" y="86" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="30" font-weight="700" fill="#181818">PrenotaTe</text>
+<text x="1341" y="86" text-anchor="end" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="25" font-weight="400" fill="#1F1F1F">Gestione docenti</text>
+<ellipse cx="943" cy="161" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="170" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D01  Registra docente</text>
+<ellipse cx="943" cy="289" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="298" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D02  Modifica docente</text>
+<ellipse cx="943" cy="417" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="426" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D03  Elimina docente</text>
+<ellipse cx="943" cy="545" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="554" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D04  Visualizza docenti</text>
+<ellipse cx="943" cy="673" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="682" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D05  Ricerca docente</text>
+<ellipse cx="943" cy="801" rx="330" ry="43" fill="white" stroke="#1A1A1A" stroke-width="2.7"/>
+<text x="943" y="810" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="400" fill="#151515">UC-D06  Riattiva docente</text>
+<circle cx="214" cy="329" r="34" fill="white" stroke="#191919" stroke-width="5"/>
+<path d="M 214 363 L 214 513 M 143 442 L 285 442 M 214 513 L 150 596 M 214 513 L 278 596" fill="none" stroke="#191919" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="214" y="644" text-anchor="middle" font-family="Noto Sans,DejaVu Sans,Arial,sans-serif" font-size="31" font-weight="400" fill="#151515">Segretario</text>
+</svg>

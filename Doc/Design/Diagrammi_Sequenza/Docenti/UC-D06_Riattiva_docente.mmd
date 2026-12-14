@@ -1,0 +1,45 @@
+sequenceDiagram
+actor Segretario
+participant DocentiController
+participant GestioneDocenti
+participant GestoreStato
+participant ArchivioPrenotaTe
+Segretario->>DocentiController: Inserisce email esatto
+DocentiController->>GestioneDocenti: trovaDocenteDaRiattivare(email)
+GestioneDocenti->>GestoreStato: snapshot()
+GestoreStato-->>GestioneDocenti: Copia indipendente
+alt Entità inattiva trovata
+GestioneDocenti-->>DocentiController: Copia Docente
+DocentiController-->>Segretario: Mostra dati e richiede conferma
+opt Conferma
+Segretario->>DocentiController: Conferma riattivazione
+DocentiController->>GestioneDocenti: riattivaDocente(email)
+GestioneDocenti->>GestoreStato: eseguiModifica(operazione)
+Note over GestoreStato: Una copia candidata; callback del servizio (TEC-02)
+Note over GestioneDocenti: Verifica ancora entità inattiva; riattiva() e sostituisciDocente, stesso ID.
+alt Vincoli rispettati
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+alt Salvataggio riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: Pubblica candidato in RAM
+GestoreStato-->>GestioneDocenti: null (Void)
+GestioneDocenti-->>DocentiController: void
+DocentiController->>GestioneDocenti: cercaDocenti(nome, cognome, email)
+GestioneDocenti-->>DocentiController: Lista aggiornata
+DocentiController-->>Segretario: Aggiorna tabella con filtri correnti e mostra esito
+else Salvataggio fallito
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>GestioneDocenti: PersistenzaException
+GestioneDocenti-->>DocentiController: PersistenzaException
+DocentiController-->>Segretario: Mostra errore; dati precedenti invariati
+end
+else Vincoli violati
+GestoreStato-->>GestioneDocenti: OperazioneNonConsentitaException
+GestioneDocenti-->>DocentiController: OperazioneNonConsentitaException
+DocentiController-->>Segretario: Mostra motivo; nessuna modifica
+end
+end
+else Entità inesistente o già attiva
+GestioneDocenti-->>DocentiController: OperazioneNonConsentitaException
+DocentiController-->>Segretario: Mostra errore senza modifiche
+end

@@ -1,0 +1,33 @@
+sequenceDiagram
+actor Segretario
+participant DocentiController
+participant GestioneDocenti
+participant GestoreStato
+participant ArchivioPrenotaTe
+Segretario->>DocentiController: Compila / seleziona e conferma
+DocentiController->>GestioneDocenti: modificaDocente(emailAttuale, nome, cognome, nuovaEmail)
+Note over GestioneDocenti: adesso = LocalDateTime.now(clock), una sola acquisizione
+GestioneDocenti->>GestoreStato: eseguiModifica(operazione)
+Note over GestoreStato: Una copia candidata; callback del servizio (TEC-02)
+Note over GestioneDocenti: Nessuna prenotazione: tutti i dati; solo terminate: nome/cognome; altrimenti rifiuto. Unicità globale. aggiornaDati e sostituisciDocente sul candidato.
+alt Vincoli rispettati
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+alt Salvataggio riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: Pubblica candidato in RAM
+GestoreStato-->>GestioneDocenti: null (Void)
+GestioneDocenti-->>DocentiController: void
+DocentiController->>GestioneDocenti: cercaDocenti(nome, cognome, email)
+GestioneDocenti-->>DocentiController: Lista aggiornata
+DocentiController-->>Segretario: Aggiorna tabella con filtri correnti e mostra esito
+else Salvataggio fallito
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>GestioneDocenti: PersistenzaException
+GestioneDocenti-->>DocentiController: PersistenzaException
+DocentiController-->>Segretario: Mostra errore; dati precedenti invariati
+end
+else Vincoli violati
+GestoreStato-->>GestioneDocenti: OperazioneNonConsentitaException
+GestioneDocenti-->>DocentiController: OperazioneNonConsentitaException
+DocentiController-->>Segretario: Mostra motivo; nessuna modifica
+end

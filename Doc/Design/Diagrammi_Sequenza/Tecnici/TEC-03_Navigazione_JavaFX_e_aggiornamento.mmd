@@ -1,0 +1,29 @@
+sequenceDiagram
+actor Segretario
+participant MainController
+participant FXMLLoader
+participant PrenotaTeApp
+participant DocentiController
+participant GestioneDocenti
+Segretario->>MainController: Seleziona Docenti
+Note over MainController: caricaSezione(percorsoFxml)
+MainController->>FXMLLoader: load()
+FXMLLoader->>PrenotaTeApp: creaController(DocentiController.class)
+PrenotaTeApp->>DocentiController: «create» DocentiController(gestioneDocenti)
+PrenotaTeApp-->>FXMLLoader: Controller con servizio iniettato
+FXMLLoader->>DocentiController: initialize()
+DocentiController->>GestioneDocenti: cercaDocenti(null, null, null)
+GestioneDocenti-->>DocentiController: Lista ordinata cognome/nome
+FXMLLoader-->>MainController: Vista inizializzata
+MainController-->>Segretario: Sostituisce sezione; filtri azzerati
+Segretario->>DocentiController: Conferma registrazione
+DocentiController->>GestioneDocenti: registraDocente(nome, cognome, email)
+alt Successo
+GestioneDocenti-->>DocentiController: void
+DocentiController->>GestioneDocenti: cercaDocenti(nome, cognome, email)
+GestioneDocenti-->>DocentiController: Lista aggiornata
+DocentiController-->>Segretario: Tabella aggiornata; filtri correnti
+else Errore
+GestioneDocenti-->>DocentiController: Eccezione applicativa o tecnica
+DocentiController-->>Segretario: Mostra errore; mantiene input
+end

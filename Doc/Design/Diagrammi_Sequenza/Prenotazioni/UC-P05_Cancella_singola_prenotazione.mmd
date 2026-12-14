@@ -1,0 +1,33 @@
+sequenceDiagram
+actor Segretario
+participant PrenotazioniController
+participant GestionePrenotazioni
+participant GestoreStato
+participant ArchivioPrenotaTe
+Segretario->>PrenotazioniController: Compila / seleziona e conferma
+PrenotazioniController->>GestionePrenotazioni: cancellaSingola(idPrenotazione)
+Note over GestionePrenotazioni: adesso = LocalDateTime.now(clock), una sola acquisizione
+GestionePrenotazioni->>GestoreStato: eseguiModifica(operazione)
+Note over GestoreStato: Una copia candidata; callback del servizio (TEC-02)
+Note over GestionePrenotazioni: ID esistente; inizio >= adesso+30 min; rimuoviPrenotazione(id), anche occorrenza di serie. Serie e altre intatte.
+alt Vincoli rispettati
+GestoreStato->>ArchivioPrenotaTe: salva(candidato)
+alt Salvataggio riuscito
+ArchivioPrenotaTe-->>GestoreStato: void
+Note over GestoreStato: Pubblica candidato in RAM
+GestoreStato-->>GestionePrenotazioni: null (Void)
+GestionePrenotazioni-->>PrenotazioniController: void
+PrenotazioniController->>GestionePrenotazioni: cercaPrenotazioni(codiceAula, emailDocente)
+GestionePrenotazioni-->>PrenotazioniController: Lista aggiornata
+PrenotazioniController-->>Segretario: Aggiorna tabella con filtri correnti e mostra esito
+else Salvataggio fallito
+ArchivioPrenotaTe-->>GestoreStato: PersistenzaException
+GestoreStato-->>GestionePrenotazioni: PersistenzaException
+GestionePrenotazioni-->>PrenotazioniController: PersistenzaException
+PrenotazioniController-->>Segretario: Mostra errore; dati precedenti invariati
+end
+else Vincoli violati
+GestoreStato-->>GestionePrenotazioni: OperazioneNonConsentitaException
+GestionePrenotazioni-->>PrenotazioniController: OperazioneNonConsentitaException
+PrenotazioniController-->>Segretario: Mostra motivo; nessuna modifica
+end
