@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unisa.prenotate.controller.PrenotazioniController" spacing="16.0" styleClass="sezione">
+    <Label text="Prenotazioni" styleClass="titolo-sezione"/>
+    <HBox spacing="10.0">
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <fx:define><ComboBox fx:id="filtroAula" promptText="Tutte le aule" maxWidth="Infinity"/></fx:define>
+            <Label text="Aula" labelFor="$filtroAula"/>
+            <fx:reference source="filtroAula"/>
+        </VBox>
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <fx:define><ComboBox fx:id="filtroDocente" promptText="Tutti i docenti" maxWidth="Infinity"/></fx:define>
+            <Label text="Docente" labelFor="$filtroDocente"/>
+            <fx:reference source="filtroDocente"/>
+        </VBox>
+    </HBox>
+    <HBox spacing="8.0">
+        <Button text="Cerca" onAction="#cercaPrenotazioni"/>
+        <Button text="Azzera filtri" onAction="#azzeraFiltri"/>
+    </HBox>
+    <TableView fx:id="tabellaPrenotazioni" VBox.vgrow="ALWAYS"/>
+    <FlowPane hgap="8.0" vgap="8.0">
+        <Button text="Registra prenotazione" onAction="#registraSingola" styleClass="azione-principale"/>
+        <Button text="Registra serie" onAction="#registraSerie"/>
+        <Button text="Cerca aule disponibili" onAction="#cercaAuleDisponibili"/>
+        <Button text="Cancella prenotazione" onAction="#cancellaSingola"/>
+        <Button text="Cancella da occorrenza" onAction="#cancellaDaOccorrenza"/>
+    </FlowPane>
+</VBox>

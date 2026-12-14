@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unisa.prenotate.controller.AuleController"
+      spacing="16.0" styleClass="sezione">
+    <Label text="Aule" styleClass="titolo-sezione"/>
+    <HBox spacing="10.0">
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <fx:define>
+                <TextField fx:id="filtroCodice" promptText="Codice esatto" onAction="#cercaAule"/>
+            </fx:define>
+            <Label text="Codice" labelFor="$filtroCodice"/>
+            <fx:reference source="filtroCodice"/>
+        </VBox>
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <fx:define>
+                <TextField fx:id="filtroNome" promptText="Nome parziale" onAction="#cercaAule"/>
+            </fx:define>
+            <Label text="Nome" labelFor="$filtroNome"/>
+            <fx:reference source="filtroNome"/>
+        </VBox>
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+            <fx:define>
+                <TextField fx:id="filtroCapienza" promptText="Numero di posti" onAction="#cercaAule"/>
+            </fx:define>
+            <Label text="Capienza minima" labelFor="$filtroCapienza"/>
+            <fx:reference source="filtroCapienza"/>
+        </VBox>
+    </HBox>
+    <HBox spacing="8.0">
+        <Button text="Cerca" onAction="#cercaAule"/>
+        <Button text="Azzera filtri" onAction="#azzeraFiltri"/>
+    </HBox>
+    <TableView fx:id="tabellaAule" VBox.vgrow="ALWAYS"/>
+    <HBox spacing="8.0">
+        <Button text="Registra aula" onAction="#registraAula" styleClass="azione-principale"/>
+        <Button text="Modifica" onAction="#modificaAula"/>
+        <Button text="Disattiva" onAction="#eliminaAula"/>
+        <Button text="Riattiva" onAction="#riattivaAula"/>
+    </HBox>
+</VBox>

@@ -1,0 +1,58 @@
+.root {
+    -fx-font-size: 15px;
+    -fx-background-color: #f4f7fb;
+}
+
+.menu-laterale {
+    -fx-padding: 28px 18px;
+    -fx-background-color: #152840;
+}
+
+.marchio {
+    -fx-padding: 0 10px 24px;
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.voce-menu {
+    -fx-alignment: center-left;
+    -fx-padding: 11px 12px;
+    -fx-background-color: #203851;
+    -fx-background-radius: 6px;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+}
+
+.voce-menu:hover, .voce-menu:focused {
+    -fx-background-color: #315372;
+}
+
+.voce-menu:focused {
+    -fx-border-insets: -1px;
+    -fx-border-radius: 6px;
+    -fx-border-color: #a6d8ff;
+}
+
+.sezione {
+    -fx-padding: 36px;
+}
+
+.titolo-sezione {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #152840;
+}
+
+.stato-sezione {
+    -fx-text-fill: #485c73;
+}
+
+.azione-principale {
+    -fx-background-color: #235d89;
+    -fx-text-fill: white;
+}
+
+.azione-principale:hover, .azione-principale:focused {
+    -fx-background-color: #18476d;
+}
