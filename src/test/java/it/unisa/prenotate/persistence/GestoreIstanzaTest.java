@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -64,6 +65,44 @@ class GestoreIstanzaTest {
         }
 
         assertEquals(0, codiceAcquisizioneInAltroProcesso(percorso));
+    }
+
+    @Test
+    void riconosceUnPercorsoEquivalenteEConsenteLockSuFileDistinti() throws Exception {
+        Path percorso = directory.resolve("prenotate.lock");
+        Path equivalente = Files.createDirectory(directory.resolve("sottocartella"))
+                .resolve("..").resolve("prenotate.lock");
+        Path altro = directory.resolve("secondo.lock");
+
+        try (GestoreIstanza istanza = new GestoreIstanza(percorso);
+                GestoreIstanza indipendente = new GestoreIstanza(altro)) {
+            PersistenzaException errore = assertThrows(PersistenzaException.class,
+                    () -> acquisisciERilascia(equivalente));
+
+            assertTrue(errore.getCause() instanceof OverlappingFileLockException);
+            assertEquals(2, codiceAcquisizioneInAltroProcesso(percorso));
+        }
+        assertDoesNotThrow(() -> acquisisciERilascia(equivalente));
+    }
+
+    @Test
+    void riconosceAncheUnHardLinkQuandoIlFilesystemLoSupporta() throws Exception {
+        Path percorso = Files.createFile(directory.resolve("prenotate.lock"));
+        Path alias = directory.resolve("alias.lock");
+        try {
+            Files.createLink(alias, percorso);
+        } catch (IOException | UnsupportedOperationException causa) {
+            Assumptions.assumeTrue(false, "Hard link non disponibile nel filesystem di test: " + causa);
+        }
+
+        try (GestoreIstanza istanza = new GestoreIstanza(percorso)) {
+            PersistenzaException errore = assertThrows(PersistenzaException.class,
+                    () -> acquisisciERilascia(alias));
+
+            assertTrue(errore.getCause() instanceof OverlappingFileLockException);
+            assertEquals(2, codiceAcquisizioneInAltroProcesso(alias));
+        }
+        assertDoesNotThrow(() -> acquisisciERilascia(alias));
     }
 
     private static void acquisisciERilascia(Path percorso) {
