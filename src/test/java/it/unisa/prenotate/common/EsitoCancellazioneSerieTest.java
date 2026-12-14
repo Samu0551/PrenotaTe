@@ -107,5 +107,3 @@ class EsitoCancellazioneSerieTest {
         assertThrows(UnsupportedOperationException.class, () -> esito.getMantenute().set(0, SECONDA));
     }
 }
-
-//ciaooo

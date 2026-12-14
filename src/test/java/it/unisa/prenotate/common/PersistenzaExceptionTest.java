@@ -33,5 +33,3 @@ class PersistenzaExceptionTest {
         assertSame(causa, errore.getCause());
     }
 }
-
-//ciaooo

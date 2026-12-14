@@ -1,6 +1,9 @@
 package it.unisa.prenotate.common;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -21,10 +24,19 @@ public final class EsitoCancellazioneSerie {
      *
      * @param cancellate Orari di inizio delle occorrenze cancellate.
      * @param mantenute Orari di inizio delle occorrenze considerate ma mantenute.
+     * @throws IllegalArgumentException Se una lista o un elemento è nullo oppure se un orario
+     * compare in entrambe le liste.
      *
      */
     public EsitoCancellazioneSerie(List<LocalDateTime> cancellate, List<LocalDateTime> mantenute) {
-        throw new UnsupportedOperationException("Da implementare: EsitoCancellazioneSerie.EsitoCancellazioneSerie");
+        verificaOrari(cancellate, "cancellate");
+        verificaOrari(mantenute, "mantenute");
+        if (!Collections.disjoint(new HashSet<>(cancellate), mantenute)) {
+            throw new IllegalArgumentException("Un orario compare sia tra le cancellate sia tra le mantenute");
+        }
+
+        this.cancellate = Collections.unmodifiableList(new ArrayList<>(cancellate));
+        this.mantenute = Collections.unmodifiableList(new ArrayList<>(mantenute));
     }
 
     /**
@@ -34,7 +46,7 @@ public final class EsitoCancellazioneSerie {
      *
      */
     public List<LocalDateTime> getCancellate() {
-        throw new UnsupportedOperationException("Da implementare: EsitoCancellazioneSerie.getCancellate");
+        return cancellate;
     }
 
     /**
@@ -44,8 +56,17 @@ public final class EsitoCancellazioneSerie {
      *
      */
     public List<LocalDateTime> getMantenute() {
-        throw new UnsupportedOperationException("Da implementare: EsitoCancellazioneSerie.getMantenute");
+        return mantenute;
     }
 
+    private static void verificaOrari(List<LocalDateTime> orari, String nomeLista) {
+        if (orari == null) {
+            throw new IllegalArgumentException("Lista obbligatoria: " + nomeLista);
+        }
+        for (LocalDateTime orario : orari) {
+            if (orario == null) {
+                throw new IllegalArgumentException("Orario nullo nella lista " + nomeLista);
+            }
+        }
+    }
 }
-
