@@ -17,6 +17,6 @@ UC-P03,Registra serie settimanale,Prenotazioni,"FI-P03, FI-P09--FI-P11",Prenotaz
 UC-P04,Visualizza e filtra prenotazioni,Prenotazioni,FI-P04--FI-P06,Prenotazioni/UC-P04*.pdf
 UC-P05,Cancella singola prenotazione,Prenotazioni,FI-P07,Prenotazioni/UC-P05*.pdf
 UC-P06,Cancella occorrenze successive della serie,Prenotazioni,FI-P08,Prenotazioni/UC-P06*.pdf
-TEC-01,"Avvio, lock e caricamento",Tecnici,"RNF-02, RNF-05",Tecnici/TEC-01*.pdf
+TEC-01,"Avvio, lock e caricamento",Tecnici,"RNF-02, RNF-04, RNF-05",../04_Atlante_Sequenze_UML_21_2.1.pdf#page=19
 TEC-02,Modifica atomica e commit JSON,Tecnici,RNF-04,Tecnici/TEC-02*.pdf
 TEC-03,Navigazione JavaFX e aggiornamento,Tecnici,"IU-01, IU-03, IU-04",Tecnici/TEC-03*.pdf
