@@ -4,13 +4,22 @@ import it.unisa.prenotate.common.EsitoCancellazioneSerie;
 import it.unisa.prenotate.common.OperazioneNonConsentitaException;
 import it.unisa.prenotate.common.PersistenzaException;
 import it.unisa.prenotate.model.Aula;
+import it.unisa.prenotate.model.Docente;
 import it.unisa.prenotate.model.Prenotazione;
+import it.unisa.prenotate.model.SeriePrenotazioni;
 import it.unisa.prenotate.persistence.GestoreStato;
 import it.unisa.prenotate.persistence.StatoPrenotaTe;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * @brief Registrazione, ricorrenze, conflitti, disponibilità e cancellazione.
@@ -33,10 +42,12 @@ public class GestionePrenotazioni {
      * @param gestoreStato Coordinatore dello stato condiviso, non nullo.
      * @param clock Orologio iniettato, non nullo.
      * @pre Tutte le dipendenze devono essere non nulle.
+     * @throws NullPointerException Se una dipendenza è nulla.
      *
      */
     public GestionePrenotazioni(GestoreStato gestoreStato, Clock clock) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.GestionePrenotazioni");
+        this.gestoreStato = Objects.requireNonNull(gestoreStato, "Gestore dello stato obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Orologio obbligatorio");
     }
 
     /**
@@ -68,7 +79,15 @@ public class GestionePrenotazioni {
             LocalDateTime inizio,
             LocalDateTime fine
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.registraSingola");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        return gestoreStato.eseguiModifica(stato -> {
+            Prenotazione prenotazione = new Prenotazione(generaIdUnico(stato), codiceAula, emailDocente,
+                    tipoAttivita, denominazione, inizio, fine, null);
+            verificaRiferimentiAttivi(stato, prenotazione.getCodiceAula(), prenotazione.getEmailDocente());
+            verificaPrenotabile(prenotazione, stato.getPrenotazioni(), adesso);
+            stato.aggiungiPrenotazione(prenotazione);
+            return prenotazione.getId();
+        });
     }
 
     /**
@@ -104,7 +123,27 @@ public class GestionePrenotazioni {
             LocalDateTime fine,
             LocalDate dataFineSerie
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.registraSerie");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        return gestoreStato.eseguiModifica(stato -> {
+            verificaIntervallo(inizio, fine);
+            List<LocalDate> date = generaDateSerie(inizio.toLocalDate(), dataFineSerie);
+            String codice = Aula.normalizzaCodice(codiceAula);
+            String email = Docente.normalizzaEmail(emailDocente);
+            verificaRiferimentiAttivi(stato, codice, email);
+            List<Prenotazione> esistenti = stato.getPrenotazioni();
+
+            String idSerie = generaIdUnico(stato);
+            stato.aggiungiSerie(new SeriePrenotazioni(idSerie, inizio.toLocalDate(), dataFineSerie));
+            for (LocalDate data : date) {
+                Prenotazione occorrenza = new Prenotazione(generaIdUnico(stato), codice, email,
+                        tipoAttivita, denominazione, data.atTime(inizio.toLocalTime()),
+                        data.atTime(fine.toLocalTime()), idSerie);
+                // Le altre occorrenze appena generate cadono in giornate distinte.
+                verificaPrenotabile(occorrenza, esistenti, adesso);
+                stato.aggiungiPrenotazione(occorrenza);
+            }
+            return idSerie;
+        });
     }
 
     /**
@@ -122,14 +161,22 @@ public class GestionePrenotazioni {
      *
      */
     public void cancellaSingola(String idPrenotazione) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.cancellaSingola");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        gestoreStato.eseguiModifica(stato -> {
+            Prenotazione prenotazione = richiediPrenotazione(stato, idPrenotazione);
+            if (!rispettaAnticipoMinimo(prenotazione.getInizio(), adesso)) {
+                throw new OperazioneNonConsentitaException("Servono almeno 30 minuti di anticipo per cancellare");
+            }
+            stato.rimuoviPrenotazione(prenotazione.getId());
+            return null;
+        });
     }
 
     /**
      * @brief UC-P06. ID valido ed esistente, appartiene a serie. Considera stessa serie, inizio >=
      * inizio selezionata; cancella solo quelle con inizio >= adesso+30 min, conserva altre e
      * serie. Restituisce orari di inizio cancellati e mantenuti; commit unico se vi sono
-     * cancellazioni; nessuna cancellabile è esito valido senza modifica.
+     * cancellazioni. Se nessuna è cancellabile, restituisce l’esito dallo snapshot senza salvare.
      *
      * @param idPrenotazione Identificativo UUID della prenotazione selezionata.
      * @pre UUID di prenotazione esistente appartenente a una serie.
@@ -143,7 +190,27 @@ public class GestionePrenotazioni {
      *
      */
     public EsitoCancellazioneSerie cancellaDaOccorrenza(String idPrenotazione) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.cancellaDaOccorrenza");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        List<Prenotazione> interessate = occorrenzeDaSelezionata(gestoreStato.snapshot(), idPrenotazione);
+        if (interessate.stream().noneMatch(occorrenza -> rispettaAnticipoMinimo(occorrenza.getInizio(), adesso))) {
+            return new EsitoCancellazioneSerie(Collections.emptyList(),
+                    interessate.stream().map(Prenotazione::getInizio).collect(Collectors.toList()));
+        }
+
+        return gestoreStato.eseguiModifica(stato -> {
+            List<LocalDateTime> cancellate = new ArrayList<>();
+            List<LocalDateTime> mantenute = new ArrayList<>();
+            for (Prenotazione occorrenza : occorrenzeDaSelezionata(stato, idPrenotazione)) {
+                LocalDateTime inizioOccorrenza = occorrenza.getInizio();
+                if (rispettaAnticipoMinimo(inizioOccorrenza, adesso)) {
+                    stato.rimuoviPrenotazione(occorrenza.getId());
+                    cancellate.add(inizioOccorrenza);
+                } else {
+                    mantenute.add(inizioOccorrenza);
+                }
+            }
+            return new EsitoCancellazioneSerie(cancellate, mantenute);
+        });
     }
 
     /**
@@ -166,7 +233,9 @@ public class GestionePrenotazioni {
             LocalDateTime fine,
             Integer capienzaMinima
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.cercaAuleDisponibili");
+        verificaIntervallo(inizio, fine);
+        verificaCapienzaMinima(capienzaMinima);
+        return cercaAuleLibere(inizio, fine, Collections.singletonList(inizio.toLocalDate()), capienzaMinima);
     }
 
     /**
@@ -192,7 +261,10 @@ public class GestionePrenotazioni {
             LocalDate dataFineSerie,
             Integer capienzaMinima
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.cercaAuleDisponibiliSerie");
+        verificaIntervallo(inizio, fine);
+        verificaCapienzaMinima(capienzaMinima);
+        List<LocalDate> date = generaDateSerie(inizio.toLocalDate(), dataFineSerie);
+        return cercaAuleLibere(inizio, fine, date, capienzaMinima);
     }
 
     /**
@@ -211,7 +283,15 @@ public class GestionePrenotazioni {
      *
      */
     public List<Prenotazione> cercaPrenotazioni(String codiceAula, String emailDocente) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.cercaPrenotazioni");
+        LocalDateTime adesso = LocalDateTime.now(clock);
+        String codice = codiceAula == null ? null : Aula.normalizzaCodice(codiceAula);
+        String email = emailDocente == null ? null : Docente.normalizzaEmail(emailDocente);
+        return gestoreStato.snapshot().getPrenotazioni().stream()
+                .filter(prenotazione -> prenotazione.getFine().isAfter(adesso))
+                .filter(prenotazione -> codice == null || codice.equals(prenotazione.getCodiceAula()))
+                .filter(prenotazione -> email == null || email.equals(prenotazione.getEmailDocente()))
+                .sorted(Comparator.comparing(Prenotazione::getInizio))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -230,13 +310,13 @@ public class GestionePrenotazioni {
             LocalDateTime inizio2,
             LocalDateTime fine2
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.siSovrappongono");
+        return inizio1.isBefore(fine2) && inizio2.isBefore(fine1);
     }
 
     /**
      * @brief Sovrapposizione con stessa aula OR stesso docente.
      *
-     * @param stato Stato sul quale operare.
+     * @param prenotazioni Prenotazioni da controllare.
      * @param codiceAula Codice identificativo dell’aula.
      * @param emailDocente Email identificativa del docente responsabile.
      * @param inizio Data e ora di inizio dell’intervallo.
@@ -245,19 +325,21 @@ public class GestionePrenotazioni {
      *
      */
     private boolean haConflitti(
-            StatoPrenotaTe stato,
+            List<Prenotazione> prenotazioni,
             String codiceAula,
             String emailDocente,
             LocalDateTime inizio,
             LocalDateTime fine
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.haConflitti");
+        return prenotazioni.stream().anyMatch(prenotazione ->
+                (codiceAula.equals(prenotazione.getCodiceAula()) || emailDocente.equals(prenotazione.getEmailDocente()))
+                        && siSovrappongono(inizio, fine, prenotazione.getInizio(), prenotazione.getFine()));
     }
 
     /**
      * @brief Assenza di sovrapposizioni per aula; non controlla il docente.
      *
-     * @param stato Stato sul quale operare.
+     * @param prenotazioni Prenotazioni da controllare.
      * @param codiceAula Codice identificativo dell’aula.
      * @param inizio Data e ora di inizio dell’intervallo.
      * @param fine Data e ora di fine dell’intervallo.
@@ -265,12 +347,13 @@ public class GestionePrenotazioni {
      *
      */
     private boolean aulaDisponibile(
-            StatoPrenotaTe stato,
+            List<Prenotazione> prenotazioni,
             String codiceAula,
             LocalDateTime inizio,
             LocalDateTime fine
     ) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.aulaDisponibile");
+        return prenotazioni.stream().noneMatch(prenotazione -> codiceAula.equals(prenotazione.getCodiceAula())
+                && siSovrappongono(inizio, fine, prenotazione.getInizio(), prenotazione.getFine()));
     }
 
     /**
@@ -278,11 +361,24 @@ public class GestionePrenotazioni {
      *
      * @param dataInizio Data iniziale della serie.
      * @param dataFineInclusiva Data limite inclusiva della serie.
-     * @return Risultato descritto nel contratto.
+     * @return Date delle occorrenze, in ordine crescente.
+     * @throws OperazioneNonConsentitaException Se la data finale è assente o il periodo è
+     * troppo breve.
      *
      */
     private List<LocalDate> generaDateSerie(LocalDate dataInizio, LocalDate dataFineInclusiva) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.generaDateSerie");
+        if (dataFineInclusiva == null || ChronoUnit.DAYS.between(dataInizio, dataFineInclusiva) < 7) {
+            throw new OperazioneNonConsentitaException("La serie deve comprendere almeno due occorrenze settimanali");
+        }
+
+        List<LocalDate> date = new ArrayList<>();
+        LocalDate data = dataInizio;
+        date.add(data);
+        while (ChronoUnit.DAYS.between(data, dataFineInclusiva) >= 7) {
+            data = data.plusWeeks(1);
+            date.add(data);
+        }
+        return date;
     }
 
     /**
@@ -294,9 +390,76 @@ public class GestionePrenotazioni {
      *
      */
     private boolean rispettaAnticipoMinimo(LocalDateTime inizio, LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Da implementare: GestionePrenotazioni.rispettaAnticipoMinimo");
+        return ChronoUnit.MINUTES.between(adesso, inizio) >= 30;
     }
 
-}
+    private static String generaIdUnico(StatoPrenotaTe stato) {
+        String id;
+        do {
+            id = UUID.randomUUID().toString();
+        } while (stato.trovaPrenotazione(id).isPresent() || stato.trovaSerie(id).isPresent());
+        return id;
+    }
 
-//ciaooo
+    private static void verificaIntervallo(LocalDateTime inizio, LocalDateTime fine) {
+        if (inizio == null || fine == null || !inizio.toLocalDate().equals(fine.toLocalDate())
+                || !fine.isAfter(inizio)) {
+            throw new OperazioneNonConsentitaException("Serve un intervallo positivo nella stessa giornata");
+        }
+    }
+
+    private static void verificaRiferimentiAttivi(StatoPrenotaTe stato, String codice, String email) {
+        if (!stato.trovaAula(codice).filter(Aula::isAttiva).isPresent()) {
+            throw new OperazioneNonConsentitaException("Aula inesistente o inattiva");
+        }
+        if (!stato.trovaDocente(email).filter(Docente::isAttivo).isPresent()) {
+            throw new OperazioneNonConsentitaException("Docente inesistente o inattivo");
+        }
+    }
+
+    private void verificaPrenotabile(Prenotazione prenotazione, List<Prenotazione> esistenti, LocalDateTime adesso) {
+        if (!rispettaAnticipoMinimo(prenotazione.getInizio(), adesso)) {
+            throw new OperazioneNonConsentitaException("Servono almeno 30 minuti di anticipo per prenotare");
+        }
+        if (haConflitti(esistenti, prenotazione.getCodiceAula(), prenotazione.getEmailDocente(),
+                prenotazione.getInizio(), prenotazione.getFine())) {
+            throw new OperazioneNonConsentitaException("Aula o docente già impegnati nell’intervallo richiesto");
+        }
+    }
+
+    private static Prenotazione richiediPrenotazione(StatoPrenotaTe stato, String id) {
+        return stato.trovaPrenotazione(id)
+                .orElseThrow(() -> new OperazioneNonConsentitaException("Prenotazione inesistente"));
+    }
+
+    private static List<Prenotazione> occorrenzeDaSelezionata(StatoPrenotaTe stato, String id) {
+        Prenotazione selezionata = richiediPrenotazione(stato, id);
+        String idSerie = selezionata.getIdSerie();
+        if (idSerie == null) {
+            throw new OperazioneNonConsentitaException("La prenotazione selezionata non appartiene a una serie");
+        }
+        return stato.getPrenotazioni().stream()
+                .filter(prenotazione -> idSerie.equals(prenotazione.getIdSerie())
+                        && !prenotazione.getInizio().isBefore(selezionata.getInizio()))
+                .collect(Collectors.toList());
+    }
+
+    private static void verificaCapienzaMinima(Integer capienzaMinima) {
+        if (capienzaMinima != null && capienzaMinima < 0) {
+            throw new OperazioneNonConsentitaException("La capienza minima non può essere negativa");
+        }
+    }
+
+    private List<Aula> cercaAuleLibere(LocalDateTime inizio, LocalDateTime fine,
+            List<LocalDate> date, Integer capienzaMinima) {
+        StatoPrenotaTe snapshot = gestoreStato.snapshot();
+        List<Prenotazione> prenotazioni = snapshot.getPrenotazioni();
+        return snapshot.getAule().stream()
+                .filter(Aula::isAttiva)
+                .filter(aula -> capienzaMinima == null || aula.getCapienza() >= capienzaMinima)
+                .filter(aula -> date.stream().allMatch(data -> aulaDisponibile(prenotazioni, aula.getCodice(),
+                        data.atTime(inizio.toLocalTime()), data.atTime(fine.toLocalTime()))))
+                .sorted(Comparator.comparingInt(Aula::getCapienza))
+                .collect(Collectors.toList());
+    }
+}
